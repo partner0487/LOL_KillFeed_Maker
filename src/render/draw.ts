@@ -6,11 +6,11 @@ import { rowState, STATIC_ROW } from './timeline'
 
 /**
  * Tint multiplied into the background texture, by the killer's team
- * ('blue' = ally, 'red' = enemy). The game hard-codes these; both were fitted
- * to in-game screenshots. There is no red: an enemy kill is a lighter, greyer
- * blue than an ally kill.
+ * ('blue' = ally kill, 'red' = enemy kill). The game hard-codes these; both
+ * were fitted to in-game screenshots (blue to two ally kills, red to one
+ * enemy kill over a dark background).
  */
-export const TEAM_TINT: Record<Team, string> = { blue: '#0e62a4', red: '#5391c1' }
+export const TEAM_TINT: Record<Team, string> = { blue: '#4a88ba', red: '#c84338' }
 
 /** The white frame texture is tinted almost black in game. */
 const FRAME_COLOR = '#04061a'
