@@ -3,6 +3,7 @@ import type { ChampionData } from '../ddragon'
 import { useI18n, type Key } from '../i18n'
 import { KILL_ICONS, KILLER_KINDS, MAX_ASSISTS, otherTeam, type FeedEntry, type KillerKind } from '../types'
 import { ChampionButton, ChampionModal } from './ChampionPicker'
+import { DEFAULT_UNIT, MINIONS, MONSTERS, unitImageKey, unitImageUrl } from '../units'
 import { GlyphIcon } from './GlyphIcon'
 import { KillIconView } from './KillIconView'
 
@@ -26,6 +27,11 @@ export function EntryEditor({ entry, index, count, champions, onChange, onMove, 
   const kt = entry.killerTeam
   const vt = otherTeam(kt)
   const name = (id: string) => champions.byId.get(id)?.[lang] ?? '—'
+  const unitKey = unitImageKey(entry.killerKind, entry.killerUnit, kt)
+  const unitList = entry.killerKind === 'minion' ? MINIONS : entry.killerKind === 'monster' ? MONSTERS : null
+  const unitName = unitList?.find((u) => u.id === entry.killerUnit)?.name[lang]
+  const killerName =
+    entry.killerKind === 'champion' ? name(entry.killer) : (unitName ?? t(`kind_${entry.killerKind}` as Key))
 
   const pick = (id: string) => {
     if (picking === 'killer') onChange({ ...entry, killer: id })
@@ -47,15 +53,22 @@ export function EntryEditor({ entry, index, count, champions, onChange, onMove, 
         <div className="side-row">
           {entry.killerKind === 'champion' ? (
             <ChampionButton champions={champions} id={entry.killer} team={kt} size="lg" onClick={() => setPicking('killer')} />
+          ) : unitKey ? (
+            <span className={`portrait lg team-${kt}`}>
+              <img src={unitImageUrl(unitKey)} alt={killerName} />
+            </span>
           ) : (
             <span className={`portrait lg team-${kt} glyph`}>
-              <GlyphIcon glyph={entry.killerKind} />
+              <GlyphIcon glyph="executed" />
             </span>
           )}
           <div className="side-controls">
             <select
               value={entry.killerKind}
-              onChange={(e) => onChange({ ...entry, killerKind: e.target.value as KillerKind })}
+              onChange={(e) => {
+                const killerKind = e.target.value as KillerKind
+                onChange({ ...entry, killerKind, killerUnit: DEFAULT_UNIT[killerKind] ?? '' })
+              }}
             >
               {KILLER_KINDS.map((k) => (
                 <option key={k} value={k}>
@@ -63,6 +76,19 @@ export function EntryEditor({ entry, index, count, champions, onChange, onMove, 
                 </option>
               ))}
             </select>
+            {unitList && (
+              <select
+                value={entry.killerUnit}
+                onChange={(e) => onChange({ ...entry, killerUnit: e.target.value })}
+                aria-label={t(`kind_${entry.killerKind}` as Key)}
+              >
+                {unitList.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name[lang]}
+                  </option>
+                ))}
+              </select>
+            )}
             <div className="team-toggle">
               {(['blue', 'red'] as const).map((team) => (
                 <button
@@ -76,7 +102,7 @@ export function EntryEditor({ entry, index, count, champions, onChange, onMove, 
             </div>
           </div>
         </div>
-        <div className="side-name">{entry.killerKind === 'champion' ? name(entry.killer) : t(`kind_${entry.killerKind}` as Key)}</div>
+        <div className="side-name">{killerName}</div>
       </div>
 
       <div className="entry-assists">

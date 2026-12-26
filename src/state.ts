@@ -27,6 +27,7 @@ export function newEntry(partial: Partial<FeedEntry> = {}): FeedEntry {
     id: newId(),
     killerKind: 'champion',
     killer: '',
+    killerUnit: '',
     killerTeam: 'blue',
     assists: [],
     victim: '',

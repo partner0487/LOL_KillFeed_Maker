@@ -3,6 +3,7 @@ import { drawGlyph, type Glyph } from './icons'
 import { BACKGROUND_UV, KILL_ICON_POS, KILL_ICON_UV } from './killIcons'
 import { G, type FeedLayout, type RowLayout } from './layout'
 import { rowState, STATIC_ROW } from './timeline'
+import { unitImageKey, unitMapKey } from '../units'
 
 /**
  * Tint multiplied into the background texture, by the killer's team
@@ -136,8 +137,10 @@ function drawRow(
 
   const kx = right - G.KILLER.x
   const ky = top + G.KILLER.y
+  const unitKey = unitImageKey(e.killerKind, e.killerUnit, e.killerTeam)
   if (e.killerKind === 'champion') drawPortrait(ctx, images.get(e.killer), kx, ky, G.KILLER.size)
-  else drawKillerTile(ctx, e.killerKind, kx, ky, G.KILLER.size, e.killerTeam)
+  else if (unitKey) drawPortrait(ctx, images.get(unitMapKey(unitKey)), kx, ky, G.KILLER.size)
+  else drawKillerTile(ctx, 'executed', kx, ky, G.KILLER.size, e.killerTeam)
 
   const pos = KILL_ICON_POS[e.killIcon]
   if (killAtlas) {

@@ -10,6 +10,7 @@ import { KILL_ATLAS_URL } from './render/killIcons'
 import { computeLayout } from './render/layout'
 import { loadState, newEntry, newId, sampleEntries, saveState } from './state'
 import type { AppState, FeedEntry } from './types'
+import { unitImageKey, unitImageUrl, unitMapKey } from './units'
 
 export default function App() {
   const [lang, setLangState] = useState<Lang>(loadLang)
@@ -53,9 +54,15 @@ export default function App() {
       if (e.victim) ids.add(e.victim)
       e.assists.forEach((a) => ids.add(a))
     }
-    for (const id of ids) {
-      if (images.has(id) || !champions.byId.has(id)) continue
-      loadImage(iconUrl(champions.version, id))
+    const urls = new Map<string, string>()
+    for (const id of ids) if (champions.byId.has(id)) urls.set(id, iconUrl(champions.version, id))
+    for (const e of state.entries) {
+      const key = unitImageKey(e.killerKind, e.killerUnit, e.killerTeam)
+      if (key) urls.set(unitMapKey(key), unitImageUrl(key))
+    }
+    for (const [id, url] of urls) {
+      if (images.has(id)) continue
+      loadImage(url)
         .then((img) => setImages((prev) => (prev.has(id) ? prev : new Map(prev).set(id, img))))
         .catch((err) => console.warn(err))
     }

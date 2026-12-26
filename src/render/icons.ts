@@ -1,6 +1,6 @@
 // Simple vector glyphs drawn in a 24×24 box.
 
-export type Glyph = 'swords' | 'turret' | 'minion' | 'monster' | 'executed'
+export type Glyph = 'swords' | 'executed'
 
 const TAU = Math.PI * 2
 const HOLE = '#0d131c'
@@ -46,39 +46,6 @@ export function drawGlyph(
         ctx.rotate(a)
         sword(ctx)
         ctx.restore()
-      }
-      break
-    }
-    case 'turret': {
-      poly(ctx, [4.5, 22, 19.5, 22, 17.2, 18.2, 6.8, 18.2])
-      poly(ctx, [8.2, 18.2, 15.8, 18.2, 14.8, 9.4, 9.2, 9.4])
-      ctx.fillRect(6.8, 7.2, 10.4, 2.4)
-      for (const cx of [6.8, 10.9, 15]) ctx.fillRect(cx, 4.6, 2.2, 2.8)
-      ctx.fillStyle = '#ffffff'
-      poly(ctx, [12, 10.8, 13.6, 13.6, 12, 16.4, 10.4, 13.6])
-      break
-    }
-    case 'minion': {
-      ctx.beginPath()
-      ctx.arc(12, 12.5, 7.5, Math.PI, 0)
-      ctx.lineTo(19.5, 17.5)
-      ctx.quadraticCurveTo(12, 21.5, 4.5, 17.5)
-      ctx.closePath()
-      ctx.fill()
-      poly(ctx, [10.4, 5.4, 12, 1.6, 13.6, 5.4])
-      ctx.fillStyle = HOLE
-      ctx.fillRect(7, 11.4, 10, 2.6)
-      ctx.fillRect(11.1, 14, 1.8, 4)
-      break
-    }
-    case 'monster': {
-      ctx.lineCap = 'round'
-      ctx.lineWidth = 2.8
-      for (const dx of [-5.5, 0, 5.5]) {
-        ctx.beginPath()
-        ctx.moveTo(14.5 + dx, 2.8)
-        ctx.quadraticCurveTo(15.5 + dx, 12, 9 + dx, 21.2)
-        ctx.stroke()
       }
       break
     }

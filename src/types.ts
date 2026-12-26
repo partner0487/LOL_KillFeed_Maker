@@ -11,6 +11,8 @@ export interface FeedEntry {
   killerKind: KillerKind
   /** Data Dragon champion id (e.g. "LeeSin"); used when killerKind is 'champion'. */
   killer: string
+  /** Minion type or monster id (see units.ts) for those killer kinds. */
+  killerUnit: string
   /** Team of the killer. The victim is always on the other team. */
   killerTeam: Team
   /** Up to 4 champion ids. */

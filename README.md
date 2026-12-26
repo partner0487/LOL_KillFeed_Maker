@@ -4,7 +4,7 @@
 
 ## 功能
 
-- 多行擊殺通知，可上下移動、複製；擊殺者可選英雄、防禦塔、小兵、野怪、處決
+- 多行擊殺通知，可上下移動、複製；擊殺者可選英雄、防禦塔、小兵（近戰／遠程／砲車／超級兵）、野怪（巴龍、各種小龍、預示者、虛空幼蟲、阿塔坎、野區野怪）、處決，用的是遊戲內各單位的頭像
 - 外觀照遊戲內的擊殺通知：隊伍色漸層底、深色頭像框、助攻在擊殺者左邊
 - 友方（藍）／敵方（紅）、最多 4 名助攻；擊殺圖示可選普通擊殺、連殺、終結（賞金），用的是遊戲內的原圖
 - 動畫：一行一行滑入、停留、淡出，可調間隔、停留時間、影格率
@@ -18,7 +18,7 @@
 - 介面與英雄名稱可切換繁體中文／英文
 - 設定自動存在瀏覽器（localStorage）
 
-英雄清單與頭像來自 Riot 的 [Data Dragon](https://developer.riotgames.com/docs/lol#data-dragon)，會自動抓最新版本。擊殺圖示、底色貼圖來自遊戲檔案 `killcalloutatlas.png`（由 [CommunityDragon](https://raw.communitydragon.org/) 解包），放在 `public/killfeed/`；元件大小取自遊戲的介面設定檔 `killcallouts/uibase`，間距與顏色依遊戲截圖校正。影片用瀏覽器的 WebCodecs 編碼，建議使用最新版 Chrome 或 Edge。
+英雄清單與頭像來自 Riot 的 [Data Dragon](https://developer.riotgames.com/docs/lol#data-dragon)，會自動抓最新版本。擊殺圖示、底色貼圖來自遊戲檔案 `killcalloutatlas.png`（由 [CommunityDragon](https://raw.communitydragon.org/) 解包），放在 `public/killfeed/`；防禦塔、小兵、野怪頭像是遊戲檔案裡各單位的 HUD 頭像（`public/killfeed/units/`）；元件大小取自遊戲的介面設定檔 `killcallouts/uibase`，間距與顏色依遊戲截圖校正。影片用瀏覽器的 WebCodecs 編碼，建議使用最新版 Chrome 或 Edge。
 
 ## 開發
 
