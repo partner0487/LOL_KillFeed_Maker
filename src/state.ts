@@ -8,7 +8,6 @@ export const newId = () =>
     : Math.random().toString(36).slice(2)
 
 export const defaultStyle: StyleSettings = {
-  align: 'right',
   bg: 'transparent',
   bgCustom: '#00ff00',
   bgAlpha: 1,
@@ -47,8 +46,11 @@ export function sampleEntries(): FeedEntry[] {
 }
 
 /** Version 0.1 stored a text tag ("highlight"); map it to the kill icon it implied. */
-function migrate(e: Partial<FeedEntry> & { highlight?: string }): Partial<FeedEntry> {
-  const { highlight, ...rest } = e
+function migrate(e: Omit<Partial<FeedEntry>, 'killerKind'> & { highlight?: string; killerKind?: string }): Partial<FeedEntry> {
+  const { highlight, killerKind, ...raw } = e
+  // "executed" was removed: such rows become champion kills to fill in again
+  const rest: Partial<FeedEntry> = { ...raw }
+  if (killerKind && killerKind !== 'executed') rest.killerKind = killerKind as FeedEntry['killerKind']
   if (rest.killIcon) return rest
   const killIcon: KillIcon =
     highlight === 'shutdown'
@@ -59,10 +61,11 @@ function migrate(e: Partial<FeedEntry> & { highlight?: string }): Partial<FeedEn
   return { ...rest, killIcon }
 }
 
-function migrateStyle(saved: Partial<StyleSettings> & { barOpacity?: number } = {}): StyleSettings {
-  // 0.1 had barOpacity and free 1×–3× scales; the game look starts fresh.
-  const { barOpacity: _old, ...rest } = saved
+function migrateStyle(saved: Partial<StyleSettings> & { barOpacity?: number; align?: string } = {}): StyleSettings {
+  // 0.1 had barOpacity, left/right alignment and free 1×–3× scales.
+  const { barOpacity: _old, align: _align, ...rest } = saved
   void _old
+  void _align
   const style = { ...defaultStyle, ...rest }
   if (!RESOLUTIONS.some((r) => r.scale === style.exportScale)) style.exportScale = defaultStyle.exportScale
   return style

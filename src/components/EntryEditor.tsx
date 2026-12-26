@@ -4,7 +4,6 @@ import { useI18n, type Key } from '../i18n'
 import { KILL_ICONS, KILLER_KINDS, MAX_ASSISTS, otherTeam, type FeedEntry, type KillerKind } from '../types'
 import { ChampionButton, ChampionModal } from './ChampionPicker'
 import { DEFAULT_UNIT, MINIONS, MONSTERS, unitImageKey, unitImageUrl } from '../units'
-import { GlyphIcon } from './GlyphIcon'
 import { KillIconView } from './KillIconView'
 
 interface Props {
@@ -53,13 +52,9 @@ export function EntryEditor({ entry, index, count, champions, onChange, onMove, 
         <div className="side-row">
           {entry.killerKind === 'champion' ? (
             <ChampionButton champions={champions} id={entry.killer} team={kt} size="lg" onClick={() => setPicking('killer')} />
-          ) : unitKey ? (
-            <span className={`portrait lg team-${kt}`}>
-              <img src={unitImageUrl(unitKey)} alt={killerName} />
-            </span>
           ) : (
-            <span className={`portrait lg team-${kt} glyph`}>
-              <GlyphIcon glyph="executed" />
+            <span className={`portrait lg team-${kt}`}>
+              {unitKey && <img src={unitImageUrl(unitKey)} alt={killerName} />}
             </span>
           )}
           <div className="side-controls">
@@ -96,7 +91,9 @@ export function EntryEditor({ entry, index, count, champions, onChange, onMove, 
                   className={`team-btn team-${team} ${kt === team ? 'on' : ''}`}
                   onClick={() => onChange({ ...entry, killerTeam: team })}
                 >
-                  {t(team === 'blue' ? 'blueTeam' : 'redTeam')}
+                  {entry.killerKind === 'monster'
+                    ? t(team === 'blue' ? 'blueBg' : 'redBg')
+                    : t(team === 'blue' ? 'blueTeam' : 'redTeam')}
                 </button>
               ))}
             </div>

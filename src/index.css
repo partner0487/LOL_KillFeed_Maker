@@ -558,10 +558,6 @@ input[type='color'] {
   justify-content: center;
 }
 
-.glyph-icon {
-  display: block;
-}
-
 .entry-meta {
   display: flex;
   flex-direction: column;
@@ -641,18 +637,6 @@ button.icon.danger:hover:not(:disabled) {
 
 .portrait.add {
   border-color: var(--line);
-}
-
-.portrait.glyph {
-  color: inherit;
-}
-
-.portrait.glyph.team-blue {
-  color: var(--blue);
-}
-
-.portrait.glyph.team-red {
-  color: var(--red);
 }
 
 .portrait-x {

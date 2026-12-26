@@ -25,16 +25,6 @@ export function SettingsPanel({ style, anim, onStyle, onAnim }: Props) {
     <section className="panel">
       <h2>{t('style')}</h2>
       <div className="field">
-        <span className="field-label">{t('align')}</span>
-        <div className="seg">
-          {(['left', 'right'] as const).map((a) => (
-            <button key={a} className={style.align === a ? 'on' : ''} onClick={() => onStyle({ ...style, align: a })}>
-              {t(a === 'left' ? 'alignLeft' : 'alignRight')}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="field">
         <span className="field-label">{t('background')}</span>
         <div className="swatches">
           {BG_MODES.map(({ mode, swatch }) => (

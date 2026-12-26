@@ -1,7 +1,7 @@
 export type Team = 'blue' | 'red'
 
 /** What scored the kill. Only 'champion' uses a champion portrait. */
-export type KillerKind = 'champion' | 'turret' | 'minion' | 'monster' | 'executed'
+export type KillerKind = 'champion' | 'turret' | 'minion' | 'monster'
 
 /** The three kill icons the game uses: normal, kill streak, shutdown (bounty). */
 export type KillIcon = 'normal' | 'streak' | 'shutdown'
@@ -24,7 +24,6 @@ export interface FeedEntry {
 export type BgMode = 'transparent' | 'green' | 'blue' | 'magenta' | 'black' | 'custom'
 
 export interface StyleSettings {
-  align: 'right' | 'left'
   bg: BgMode
   bgCustom: string
   /** Multiplier on the background's opacity; 1 = as in game. */
@@ -49,7 +48,7 @@ export interface AppState {
   anim: AnimSettings
 }
 
-export const KILLER_KINDS: KillerKind[] = ['champion', 'turret', 'minion', 'monster', 'executed']
+export const KILLER_KINDS: KillerKind[] = ['champion', 'turret', 'minion', 'monster']
 export const KILL_ICONS: KillIcon[] = ['normal', 'streak', 'shutdown']
 export const MAX_ASSISTS = 4
 

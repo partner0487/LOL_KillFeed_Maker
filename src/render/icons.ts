@@ -1,9 +1,8 @@
 // Simple vector glyphs drawn in a 24×24 box.
 
-export type Glyph = 'swords' | 'executed'
+export type Glyph = 'swords'
 
 const TAU = Math.PI * 2
-const HOLE = '#0d131c'
 
 function poly(ctx: CanvasRenderingContext2D, pts: number[]) {
   ctx.beginPath()
@@ -47,22 +46,6 @@ export function drawGlyph(
         sword(ctx)
         ctx.restore()
       }
-      break
-    }
-    case 'executed': {
-      ctx.beginPath()
-      ctx.arc(12, 10.5, 7.6, 0, TAU)
-      ctx.fill()
-      ctx.fillRect(8, 15, 8, 5.6)
-      ctx.fillStyle = HOLE
-      for (const cx of [9, 15]) {
-        ctx.beginPath()
-        ctx.arc(cx, 10.6, 2.2, 0, TAU)
-        ctx.fill()
-      }
-      poly(ctx, [12, 13.2, 10.9, 15.3, 13.1, 15.3])
-      ctx.fillRect(10.3, 17.6, 1, 3)
-      ctx.fillRect(12.7, 17.6, 1, 3)
       break
     }
   }

@@ -1,5 +1,5 @@
 import type { AnimSettings, FeedEntry, StyleSettings, Team } from '../types'
-import { drawGlyph, type Glyph } from './icons'
+import { drawGlyph } from './icons'
 import { BACKGROUND_UV, KILL_ICON_POS, KILL_ICON_UV } from './killIcons'
 import { G, type FeedLayout, type RowLayout } from './layout'
 import { rowState, STATIC_ROW } from './timeline'
@@ -85,18 +85,6 @@ function drawPortrait(ctx: CanvasRenderingContext2D, img: HTMLImageElement | und
   drawFrame(ctx, x, y, size)
 }
 
-function drawKillerTile(ctx: CanvasRenderingContext2D, glyph: Glyph, x: number, y: number, size: number, team: Team) {
-  const inner = size - 2 * G.FRAME
-  const g = ctx.createLinearGradient(0, y, 0, y + size)
-  g.addColorStop(0, '#1d2736')
-  g.addColorStop(1, '#0b1018')
-  ctx.fillStyle = g
-  ctx.fillRect(x + G.FRAME, y + G.FRAME, inner, inner)
-  const gs = inner * 0.7
-  drawGlyph(ctx, glyph, x + (size - gs) / 2, y + (size - gs) / 2, gs, team === 'blue' ? '#6fb8ff' : '#ff7a6e')
-  drawFrame(ctx, x, y, size)
-}
-
 function drawRow(
   ctx: CanvasRenderingContext2D,
   right: number,
@@ -138,9 +126,8 @@ function drawRow(
   const kx = right - G.KILLER.x
   const ky = top + G.KILLER.y
   const unitKey = unitImageKey(e.killerKind, e.killerUnit, e.killerTeam)
-  if (e.killerKind === 'champion') drawPortrait(ctx, images.get(e.killer), kx, ky, G.KILLER.size)
-  else if (unitKey) drawPortrait(ctx, images.get(unitMapKey(unitKey)), kx, ky, G.KILLER.size)
-  else drawKillerTile(ctx, 'executed', kx, ky, G.KILLER.size, e.killerTeam)
+  const killerImg = unitKey ? images.get(unitMapKey(unitKey)) : images.get(e.killer)
+  drawPortrait(ctx, killerImg, kx, ky, G.KILLER.size)
 
   const pos = KILL_ICON_POS[e.killIcon]
   if (killAtlas) {
@@ -167,7 +154,7 @@ export function drawFeed(
   t: number | null,
   bg: string | null = backgroundColor(p.style),
 ) {
-  const { layout, style } = p
+  const { layout } = p
   ctx.save()
   ctx.setTransform(1, 0, 0, 1, 0, 0)
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
@@ -181,10 +168,8 @@ export function drawFeed(
     const st = t === null ? STATIC_ROW : rowState(i, t, p.anim)
     const rl: RowLayout | undefined = layout.rows[i]
     if (st.alpha > 0.002 && rl) {
-      const rightAlign = style.align === 'right'
-      const right = rightAlign ? layout.width - G.MARGIN : G.MARGIN + rl.width
-      const dx = (rightAlign ? 1 : -1) * st.slide * SLIDE_DIST
-      drawRow(ctx, right + dx, top, e, p, st.alpha, st.flash)
+      // right-aligned like the game's HUD; rows slide in from the right
+      drawRow(ctx, layout.width - G.MARGIN + st.slide * SLIDE_DIST, top, e, p, st.alpha, st.flash)
     }
     top += st.weight * G.PITCH
   })
