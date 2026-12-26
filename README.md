@@ -1,0 +1,34 @@
+# LOL KillFeed Maker
+
+英雄聯盟擊殺通知產生器：選擊殺者、助攻、被擊殺的英雄，排好順序，匯出圖片或動畫，拿去剪片、做縮圖或直播疊加。
+
+## 功能
+
+- 多行擊殺通知，可上下移動、複製；擊殺者可選英雄、防禦塔、小兵、野怪、處決
+- 藍方／紅方、最多 4 名助攻、首殺／雙殺～五殺／終結／團滅標示
+- 動畫：一行一行滑入、停留、淡出，可調間隔、停留時間、影格率
+- 背景：透明、綠幕、藍幕、洋紅、黑色、自訂顏色
+- 匯出（1×～3× 解析度）：
+  - PNG 圖片（整個列表）
+  - WebM 影片（VP9，保留透明）
+  - MP4 影片（H.264，透明背景會改用綠幕）
+  - GIF 動畫
+  - PNG 序列 ZIP（每幀一張透明 PNG）
+- 介面與英雄名稱可切換繁體中文／英文
+- 設定自動存在瀏覽器（localStorage）
+
+英雄清單與頭像來自 Riot 的 [Data Dragon](https://developer.riotgames.com/docs/lol#data-dragon)，會自動抓最新版本。影片用瀏覽器的 WebCodecs 編碼，建議使用最新版 Chrome 或 Edge。
+
+## 開發
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # 輸出到 dist/
+```
+
+技術：Vite + React + TypeScript；影片 [mediabunny](https://github.com/Vanilagy/mediabunny)、GIF [gifenc](https://github.com/mattdesl/gifenc)、ZIP [fflate](https://github.com/101arrowz/fflate)。部署在 Vercel（自動偵測 Vite，不需要額外設定）。
+
+---
+
+LOL KillFeed Maker isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
