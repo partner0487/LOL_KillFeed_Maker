@@ -34,7 +34,10 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = lang === 'zh' ? 'zh-Hant-TW' : 'en'
-    document.title = lang === 'zh' ? 'LOL 擊殺通知產生器 · LOL KillFeed Maker' : 'LOL KillFeed Maker'
+    document.title =
+      lang === 'zh'
+        ? 'LOL KillFeed Maker — 英雄聯盟擊殺通知・擊殺公告產生器'
+        : 'LOL KillFeed Maker — League of Legends Kill Feed & Announcement Maker'
   }, [lang])
 
   useEffect(() => saveState(state), [state])

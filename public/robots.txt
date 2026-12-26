@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://lolkillfeedmaker.vercel.app/sitemap.xml

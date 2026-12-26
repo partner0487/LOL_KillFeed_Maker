@@ -1,6 +1,17 @@
 # LOL KillFeed Maker
 
-英雄聯盟擊殺通知產生器：選擊殺者、助攻、被擊殺的英雄，排好順序，匯出圖片或動畫，拿去剪片、做縮圖或直播疊加。
+英雄聯盟擊殺通知・擊殺公告產生器：選擊殺者、助攻、被擊殺的英雄，排好順序，匯出圖片或動畫，拿去剪片、做縮圖或直播疊加。
+
+**線上使用：<https://lolkillfeedmaker.vercel.app>**（免安裝、免登入，全部在瀏覽器裡完成）
+
+![LOL KillFeed Maker 產生的五連殺公告與擊殺通知](public/og-image.png)
+
+## 怎麼用
+
+1. **擊殺通知**分頁：按「新增一行」，點頭像選擊殺者（英雄、防禦塔、小兵、野怪）、助攻和被擊殺的英雄，選友方或敵方、擊殺圖示（不懂圖示意思可以點「?」）
+2. 右邊預覽可以播放動畫；在設定裡選背景（透明、綠幕……）和畫面大小（1080p／1440p／4K）
+3. 按匯出的格式下載：疊到影片上建議用透明 WebM 或 PNG 序列，做縮圖用 PNG
+4. **擊殺公告**分頁：選公告種類（擊殺、首殺、雙殺到五連殺、終止擊殺、消滅敵隊、史詩級野怪）和英雄，匯出透明 PNG
 
 ## 功能
 
@@ -15,7 +26,7 @@
   - MP4 影片（H.264，透明背景會改用綠幕）
   - GIF 動畫
   - PNG 序列 ZIP（每幀一張透明 PNG）
-- 擊殺公告（畫面中央那種）：擊殺、首殺、雙殺到五連殺、終止擊殺、消滅敵隊、史詩級野怪（巴龍‧納什、各種飛龍、預示者、虛空幼蟲），文字是台服／英文版的遊戲原文，也可以自己改；匯出透明 PNG
+- 擊殺公告（畫面中央那種）：擊殺、首殺、雙殺到五連殺、終止擊殺、消滅敵隊、史詩級野怪（巴龍‧納什、各種飛龍、預示者、虛空幼蟲），文字是台服／英文版的遊戲原文，也可以自己改；首殺、五連殺、消滅敵隊只顯示擊殺者頭像，放在文字上方正中間（跟遊戲一樣）；匯出透明 PNG
 - 介面與英雄名稱可切換繁體中文／英文
 - 設定自動存在瀏覽器（localStorage）
 
@@ -29,7 +40,13 @@ npm run dev      # http://localhost:5173
 npm run build    # 輸出到 dist/
 ```
 
-技術：Vite + React + TypeScript；影片 [mediabunny](https://github.com/Vanilagy/mediabunny)、GIF [gifenc](https://github.com/mattdesl/gifenc)、ZIP [fflate](https://github.com/101arrowz/fflate)。部署在 Vercel（自動偵測 Vite，不需要額外設定）。
+技術：Vite + React + TypeScript；影片 [mediabunny](https://github.com/Vanilagy/mediabunny)、GIF [gifenc](https://github.com/mattdesl/gifenc)、ZIP [fflate](https://github.com/101arrowz/fflate)。部署在 Vercel（自動偵測 Vite，不需要額外設定），push 到 main 就會自動更新網站。
+
+`public/` 裡和網站本身無關、但要放在根目錄的檔案：
+
+- `robots.txt`、`sitemap.xml`：給搜尋引擎（網址或頁面有變時要一起改）
+- `og-image.png`：貼連結到 Discord、Facebook、X 時顯示的預覽圖（1200×630），`index.html` 裡有對應的 Open Graph／Twitter 標籤和結構化資料
+- `googlee304293fac8af2fb.html`：Google Search Console 的網站驗證檔，**不要刪**
 
 ---
 
