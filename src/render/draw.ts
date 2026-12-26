@@ -5,11 +5,12 @@ import { G, type FeedLayout, type RowLayout } from './layout'
 import { rowState, STATIC_ROW } from './timeline'
 
 /**
- * Tint multiplied into the background texture. The game hard-codes these;
- * blue was measured from an in-game screenshot (ally kill), red is a
- * same-brightness guess until we have an enemy-kill screenshot.
+ * Tint multiplied into the background texture, by the killer's team
+ * ('blue' = ally, 'red' = enemy). The game hard-codes these; both were fitted
+ * to in-game screenshots. There is no red: an enemy kill is a lighter, greyer
+ * blue than an ally kill.
  */
-export const TEAM_TINT: Record<Team, string> = { blue: '#0e62a4', red: '#a52024' }
+export const TEAM_TINT: Record<Team, string> = { blue: '#0e62a4', red: '#5391c1' }
 
 /** The white frame texture is tinted almost black in game. */
 const FRAME_COLOR = '#04061a'
