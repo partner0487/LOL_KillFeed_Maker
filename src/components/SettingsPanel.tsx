@@ -66,11 +66,11 @@ export function SettingsPanel({ style, anim, onStyle, onAnim }: Props) {
           type="range"
           min={0}
           max={1}
-          step={0.02}
-          value={style.barOpacity}
-          onChange={(e) => onStyle({ ...style, barOpacity: Number(e.target.value) })}
+          step={0.05}
+          value={style.bgAlpha}
+          onChange={(e) => onStyle({ ...style, bgAlpha: Number(e.target.value) })}
         />
-        <span className="value">{Math.round(style.barOpacity * 100)}%</span>
+        <span className="value">{Math.round(style.bgAlpha * 100)}%</span>
       </div>
 
       <h2 className="mt">{t('animation')}</h2>

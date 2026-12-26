@@ -3,7 +3,7 @@ import { useI18n } from '../i18n'
 import { backgroundColor, drawFeed, type DrawParams } from '../render/draw'
 import { totalDuration } from '../render/timeline'
 
-const ZOOM = 1.25
+const ZOOM = 1.5
 
 export function Preview({ params }: { params: DrawParams }) {
   const { t } = useI18n()

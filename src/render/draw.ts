@@ -1,11 +1,18 @@
 import type { AnimSettings, FeedEntry, StyleSettings, Team } from '../types'
-import { otherTeam } from '../types'
 import { drawGlyph, type Glyph } from './icons'
-import { GAME_PORTRAIT, KILL_ICON_UV } from './killIcons'
-import { M, ROW_H, type FeedLayout, type RowLayout } from './layout'
+import { BACKGROUND_UV, KILL_ICON_POS, KILL_ICON_UV } from './killIcons'
+import { G, type FeedLayout, type RowLayout } from './layout'
 import { rowState, STATIC_ROW } from './timeline'
 
-export const TEAM_COLOR: Record<Team, string> = { blue: '#3d9df3', red: '#ee4a3f' }
+/**
+ * Tint multiplied into the background texture. The game hard-codes these;
+ * blue was measured from an in-game screenshot (ally kill), red is a
+ * same-brightness guess until we have an enemy-kill screenshot.
+ */
+export const TEAM_TINT: Record<Team, string> = { blue: '#0e62a4', red: '#a52024' }
+
+/** The white frame texture is tinted almost black in game. */
+const FRAME_COLOR = '#04061a'
 
 const BG: Record<StyleSettings['bg'], string | null> = {
   transparent: null,
@@ -20,142 +27,127 @@ export function backgroundColor(style: StyleSettings): string | null {
   return style.bg === 'custom' ? style.bgCustom : BG[style.bg]
 }
 
-const SLIDE_DIST = 46
+const SLIDE_DIST = 60
 
 export interface DrawParams {
   entries: FeedEntry[]
   layout: FeedLayout
   images: Map<string, HTMLImageElement>
-  /** The game's kill-callout atlas; vector swords are drawn until it loads. */
+  /** The game's kill-callout atlas; simple shapes are drawn until it loads. */
   killAtlas: HTMLImageElement | undefined
   style: StyleSettings
   anim: AnimSettings
 }
 
-function hexA(hex: string, a: number): string {
-  const n = parseInt(hex.slice(1), 16)
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`
+// Background texture multiplied by a colour, at the atlas' native size.
+const tintCache = new Map<string, HTMLCanvasElement>()
+function tintedBackground(atlas: HTMLImageElement, color: string): HTMLCanvasElement {
+  const key = `${atlas.src}|${color}`
+  let c = tintCache.get(key)
+  if (c) return c
+  const [u0, v0, u1, v1] = BACKGROUND_UV
+  c = document.createElement('canvas')
+  c.width = u1 - u0
+  c.height = v1 - v0
+  const ctx = c.getContext('2d')!
+  ctx.drawImage(atlas, u0, v0, c.width, c.height, 0, 0, c.width, c.height)
+  ctx.globalCompositeOperation = 'multiply'
+  ctx.fillStyle = color
+  ctx.fillRect(0, 0, c.width, c.height)
+  // multiply leaves the colour opaque: take the alpha back from the texture
+  ctx.globalCompositeOperation = 'destination-in'
+  ctx.drawImage(atlas, u0, v0, c.width, c.height, 0, 0, c.width, c.height)
+  tintCache.set(key, c)
+  return c
 }
 
-function rrect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  ctx.beginPath()
-  ctx.roundRect(x, y, w, h, r)
+function drawFrame(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
+  ctx.lineWidth = G.FRAME
+  ctx.strokeStyle = FRAME_COLOR
+  ctx.strokeRect(x + G.FRAME / 2, y + G.FRAME / 2, size - G.FRAME, size - G.FRAME)
 }
 
-function drawPortrait(
-  ctx: CanvasRenderingContext2D,
-  img: HTMLImageElement | undefined,
-  x: number,
-  y: number,
-  size: number,
-  color: string,
-  border: number,
-) {
-  const r = size * 0.12
-  ctx.save()
-  rrect(ctx, x, y, size, size, r)
-  ctx.clip()
+/** A framed square: portrait inside a frame of the given outer size. */
+function drawPortrait(ctx: CanvasRenderingContext2D, img: HTMLImageElement | undefined, x: number, y: number, size: number) {
+  const inner = size - 2 * G.FRAME
+  const px = x + G.FRAME
+  const py = y + G.FRAME
   if (img) {
-    // Data Dragon squares carry a thin dark frame: crop it away.
-    const c = img.width * 0.07
-    ctx.drawImage(img, c, c, img.width - 2 * c, img.height - 2 * c, x, y, size, size)
+    // Data Dragon squares carry a thin dark rim: crop it away.
+    const c = img.width * 0.05
+    ctx.drawImage(img, c, c, img.width - 2 * c, img.height - 2 * c, px, py, inner, inner)
   } else {
-    ctx.fillStyle = '#1b2431'
-    ctx.fillRect(x, y, size, size)
+    ctx.fillStyle = '#121a26'
+    ctx.fillRect(px, py, inner, inner)
   }
-  ctx.restore()
-  ctx.lineWidth = border
-  ctx.strokeStyle = color
-  rrect(ctx, x + border / 2, y + border / 2, size - border, size - border, Math.max(0, r - border / 2))
-  ctx.stroke()
+  drawFrame(ctx, x, y, size)
 }
 
-function drawKillerTile(ctx: CanvasRenderingContext2D, glyph: Glyph, x: number, y: number, size: number, color: string) {
+function drawKillerTile(ctx: CanvasRenderingContext2D, glyph: Glyph, x: number, y: number, size: number, team: Team) {
+  const inner = size - 2 * G.FRAME
   const g = ctx.createLinearGradient(0, y, 0, y + size)
-  g.addColorStop(0, '#202a39')
-  g.addColorStop(1, '#0e141d')
+  g.addColorStop(0, '#1d2736')
+  g.addColorStop(1, '#0b1018')
   ctx.fillStyle = g
-  rrect(ctx, x, y, size, size, size * 0.12)
-  ctx.fill()
-  drawGlyph(ctx, glyph, x + size * 0.16, y + size * 0.16, size * 0.68, color)
-  ctx.lineWidth = 2
-  ctx.strokeStyle = color
-  rrect(ctx, x + 1, y + 1, size - 2, size - 2, size * 0.12 - 1)
-  ctx.stroke()
+  ctx.fillRect(x + G.FRAME, y + G.FRAME, inner, inner)
+  const gs = inner * 0.7
+  drawGlyph(ctx, glyph, x + (size - gs) / 2, y + (size - gs) / 2, gs, team === 'blue' ? '#6fb8ff' : '#ff7a6e')
+  drawFrame(ctx, x, y, size)
 }
 
 function drawRow(
   ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
+  right: number,
+  top: number,
   e: FeedEntry,
-  rl: RowLayout,
-  images: Map<string, HTMLImageElement>,
-  killAtlas: HTMLImageElement | undefined,
-  style: StyleSettings,
+  p: DrawParams,
   alpha: number,
   flash: number,
 ) {
-  const w = rl.width
-  const kc = TEAM_COLOR[e.killerTeam]
-  const vc = TEAM_COLOR[otherTeam(e.killerTeam)]
+  const { killAtlas, images, style } = p
   ctx.save()
   ctx.globalAlpha = alpha
 
-  // bar
+  // background
+  const bx = right - G.BG.x
+  const by = top + G.BG.y
   ctx.save()
-  ctx.shadowColor = 'rgba(0,0,0,0.45)'
-  ctx.shadowBlur = 6
-  ctx.shadowOffsetY = 1
-  rrect(ctx, x, y, w, ROW_H, M.RADIUS)
-  ctx.fillStyle = `rgba(9,13,20,${style.barOpacity})`
-  ctx.fill()
-  ctx.restore()
-  const tint = 0.16 + 0.16 * style.barOpacity
-  const g = ctx.createLinearGradient(x, 0, x + w, 0)
-  g.addColorStop(0, hexA(kc, tint))
-  g.addColorStop(0.42, hexA(kc, 0))
-  g.addColorStop(0.58, hexA(vc, 0))
-  g.addColorStop(1, hexA(vc, tint))
-  rrect(ctx, x, y, w, ROW_H, M.RADIUS)
-  ctx.fillStyle = g
-  ctx.fill()
-  ctx.lineWidth = 1
-  ctx.strokeStyle = `rgba(255,255,255,${0.06 + 0.08 * style.barOpacity})`
-  rrect(ctx, x + 0.5, y + 0.5, w - 1, ROW_H - 1, M.RADIUS)
-  ctx.stroke()
-
-  const py = y + M.PAD
-
-  if (e.killerKind === 'champion') {
-    drawPortrait(ctx, images.get(e.killer), x + rl.killerX, py, M.P, kc, 2)
-  } else {
-    drawKillerTile(ctx, e.killerKind, x + rl.killerX, py, M.P, kc)
-  }
-
-  const ay = y + (ROW_H - M.A) / 2
-  e.assists.forEach((id, i) => drawPortrait(ctx, images.get(id), x + rl.assistX[i], ay, M.A, kc, 1.5))
-
+  ctx.globalAlpha = alpha * style.bgAlpha
   if (killAtlas) {
-    // Same size relative to the portraits as in game.
-    const [u0, v0, u1, v1] = KILL_ICON_UV[e.killIcon]
-    const k = (M.P / GAME_PORTRAIT) * 1.1
-    const iw = (u1 - u0) * k
-    const ih = (v1 - v0) * k
-    ctx.save()
-    ctx.imageSmoothingQuality = 'high'
-    ctx.drawImage(killAtlas, u0, v0, u1 - u0, v1 - v0, x + rl.swordX + (M.SW - iw) / 2, y + (ROW_H - ih) / 2, iw, ih)
-    ctx.restore()
+    ctx.drawImage(tintedBackground(killAtlas, TEAM_TINT[e.killerTeam]), bx, by, G.BG.w, G.BG.h)
+    if (flash > 0) {
+      ctx.globalAlpha = alpha * flash
+      ctx.drawImage(tintedBackground(killAtlas, '#ffffff'), bx, by, G.BG.w, G.BG.h)
+    }
   } else {
-    drawGlyph(ctx, 'swords', x + rl.swordX, y + (ROW_H - M.SW) / 2, M.SW, '#ece4cf')
+    const g = ctx.createLinearGradient(bx, 0, right, 0)
+    g.addColorStop(0, 'rgba(0,0,0,0)')
+    g.addColorStop(1, TEAM_TINT[e.killerTeam])
+    ctx.fillStyle = g
+    ctx.fillRect(bx, by, G.BG.w, G.BG.h)
   }
-  drawPortrait(ctx, images.get(e.victim), x + rl.victimX, py, M.P, vc, 2)
+  ctx.restore()
 
-  if (flash > 0) {
-    rrect(ctx, x, y, w, ROW_H, M.RADIUS)
-    ctx.fillStyle = `rgba(255,255,255,${flash})`
-    ctx.fill()
+  // assists, Assister0 next to the killer
+  e.assists.forEach((id, i) => {
+    drawPortrait(ctx, images.get(id), right - G.ASSIST.x - G.ASSIST.step * i, top + G.ASSIST.y, G.ASSIST.size)
+  })
+
+  const kx = right - G.KILLER.x
+  const ky = top + G.KILLER.y
+  if (e.killerKind === 'champion') drawPortrait(ctx, images.get(e.killer), kx, ky, G.KILLER.size)
+  else drawKillerTile(ctx, e.killerKind, kx, ky, G.KILLER.size, e.killerTeam)
+
+  const pos = KILL_ICON_POS[e.killIcon]
+  if (killAtlas) {
+    const [u0, v0, u1, v1] = KILL_ICON_UV[e.killIcon]
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(killAtlas, u0, v0, u1 - u0, v1 - v0, right - pos.x, top + pos.y, pos.w, pos.h)
+  } else {
+    drawGlyph(ctx, 'swords', right - pos.x, top + pos.y, pos.w, '#ece4cf')
   }
+
+  drawPortrait(ctx, images.get(e.victim), right - G.TARGET.x, top + G.TARGET.y, G.TARGET.size)
   ctx.restore()
 }
 
@@ -180,17 +172,17 @@ export function drawFeed(
     ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
   }
   ctx.setTransform(scale, 0, 0, scale, 0, 0)
-  let y = M.MARGIN
+  let top = G.MARGIN
   p.entries.forEach((e, i) => {
     const st = t === null ? STATIC_ROW : rowState(i, t, p.anim)
-    const rl = layout.rows[i]
+    const rl: RowLayout | undefined = layout.rows[i]
     if (st.alpha > 0.002 && rl) {
-      const right = style.align === 'right'
-      const x0 = right ? layout.width - M.MARGIN - rl.width : M.MARGIN
-      const dx = (right ? 1 : -1) * st.slide * SLIDE_DIST
-      drawRow(ctx, x0 + dx, y, e, rl, p.images, p.killAtlas, style, st.alpha, st.flash)
+      const rightAlign = style.align === 'right'
+      const right = rightAlign ? layout.width - G.MARGIN : G.MARGIN + rl.width
+      const dx = (rightAlign ? 1 : -1) * st.slide * SLIDE_DIST
+      drawRow(ctx, right + dx, top, e, p, st.alpha, st.flash)
     }
-    y += st.weight * (ROW_H + M.ROWGAP)
+    top += st.weight * G.PITCH
   })
   ctx.restore()
 }

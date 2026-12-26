@@ -25,8 +25,9 @@ export interface StyleSettings {
   align: 'right' | 'left'
   bg: BgMode
   bgCustom: string
-  /** Opacity of the dark bar behind each row, 0..1. */
-  barOpacity: number
+  /** Multiplier on the background's opacity; 1 = as in game. */
+  bgAlpha: number
+  /** Output scale relative to the game's 1600×1200 UI units (1080p = 0.9). */
   exportScale: number
 }
 
@@ -49,5 +50,12 @@ export interface AppState {
 export const KILLER_KINDS: KillerKind[] = ['champion', 'turret', 'minion', 'monster', 'executed']
 export const KILL_ICONS: KillIcon[] = ['normal', 'streak', 'shutdown']
 export const MAX_ASSISTS = 4
+
+/** The game scales its HUD with screen height against a 1200-pixel reference. */
+export const RESOLUTIONS = [
+  { label: '1080p', scale: 0.9 },
+  { label: '1440p', scale: 1.2 },
+  { label: '4K', scale: 1.8 },
+]
 
 export const otherTeam = (t: Team): Team => (t === 'blue' ? 'red' : 'blue')

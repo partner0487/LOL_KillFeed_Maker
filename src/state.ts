@@ -1,4 +1,4 @@
-import type { AnimSettings, AppState, FeedEntry, KillIcon, StyleSettings } from './types'
+import { RESOLUTIONS, type AnimSettings, type AppState, type FeedEntry, type KillIcon, type StyleSettings } from './types'
 
 const KEY = 'lkf-state-v1'
 
@@ -11,8 +11,8 @@ export const defaultStyle: StyleSettings = {
   align: 'right',
   bg: 'transparent',
   bgCustom: '#00ff00',
-  barOpacity: 0.82,
-  exportScale: 2,
+  bgAlpha: 1,
+  exportScale: 0.9,
 }
 
 export const defaultAnim: AnimSettings = {
@@ -58,6 +58,15 @@ function migrate(e: Partial<FeedEntry> & { highlight?: string }): Partial<FeedEn
   return { ...rest, killIcon }
 }
 
+function migrateStyle(saved: Partial<StyleSettings> & { barOpacity?: number } = {}): StyleSettings {
+  // 0.1 had barOpacity and free 1×–3× scales; the game look starts fresh.
+  const { barOpacity: _old, ...rest } = saved
+  void _old
+  const style = { ...defaultStyle, ...rest }
+  if (!RESOLUTIONS.some((r) => r.scale === style.exportScale)) style.exportScale = defaultStyle.exportScale
+  return style
+}
+
 export function loadState(): AppState {
   try {
     const raw = localStorage.getItem(KEY)
@@ -65,7 +74,7 @@ export function loadState(): AppState {
       const s = JSON.parse(raw) as Partial<AppState>
       return {
         entries: Array.isArray(s.entries) ? s.entries.map((e) => newEntry(migrate(e))) : sampleEntries(),
-        style: { ...defaultStyle, ...s.style },
+        style: migrateStyle(s.style),
         anim: { ...defaultAnim, ...s.anim },
       }
     }

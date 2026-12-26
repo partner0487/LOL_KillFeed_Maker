@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useI18n, type Key } from '../i18n'
 import type { DrawParams } from '../render/draw'
+import { RESOLUTIONS } from '../types'
 
 type Format = 'png' | 'webm' | 'mp4' | 'gif' | 'seq'
 
@@ -61,9 +62,15 @@ export function ExportPanel({ params, scale, onScale }: Props) {
         <div className="field compact">
           <span className="field-label">{t('exportScale')}</span>
           <div className="seg">
-            {[1, 2, 3].map((s) => (
-              <button key={s} className={scale === s ? 'on' : ''} onClick={() => onScale(s)} disabled={busy !== null}>
-                {s}×
+            {RESOLUTIONS.map((r) => (
+              <button
+                key={r.label}
+                className={scale === r.scale ? 'on' : ''}
+                onClick={() => onScale(r.scale)}
+                disabled={busy !== null}
+                title={t('scaleHint')}
+              >
+                {r.label}
               </button>
             ))}
           </div>
