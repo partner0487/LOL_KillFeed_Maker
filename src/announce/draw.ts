@@ -3,7 +3,8 @@
 // the layout clientstates/gameplay/ux/announcementbanners/classicbase
 // (1600×1200 UI units, anchored on the screen's top centre), both extracted by
 // CommunityDragon. The game moves the two portraits to the sides of the text;
-// pentakill and ace show only the killer, in the top icon slot above the text;
+// first blood, pentakill and ace show only the killer, in the top icon slot
+// above the text (without a decoration, text and underline then sit lower);
 // everything else stays where the layout puts it.
 
 import { backgroundColor } from '../render/draw'
@@ -40,6 +41,13 @@ const GLOW_Y = 127
 const TOP_RING: Rect = [761, 65, 80, 80]
 const TOP_GLOW_RECT: Rect = [754, 56, 94, 86]
 const TOP_GLOW_UV: Record<Team, UV> = { blue: [576, 236, 670, 322], red: [482, 236, 576, 322] }
+
+/**
+ * With a top portrait and no decoration (first blood, ace) the game shows text
+ * and underline lower, measured on an in-game first blood: text centre 200,
+ * underline line 234 (the layout gives 174 and 204).
+ */
+const TOP_TEXT_SHIFT = 28
 
 const UNDERLINE_RECT: Rect = [630, 198, 340, 57]
 const UNDERLINE_V: Record<Underline, number> = {
@@ -130,6 +138,8 @@ export const objectiveMapKey = (id: string) => `ann:${id}`
 
 interface Layout {
   textWidth: number
+  /** Vertical shift of text and underline. */
+  dy: number
   size: number
   leftRing: number
   rightRing: number
@@ -142,6 +152,8 @@ interface Layout {
 
 let measureCtx: CanvasRenderingContext2D | null = null
 
+const shifted = ([x, y, w, h]: Rect, dy: number): Rect => [x, y + dy, w, h]
+
 export function announceLayout(p: AnnounceParams): Layout {
   const { announce: a, text } = p
   const size = fontSizeOf(a.type)
@@ -153,14 +165,15 @@ export function announceLayout(p: AnnounceParams): Layout {
   }
   const leftRing = CX - textWidth / 2 - TEXT_PAD - RING
   const rightRing = CX + textWidth / 2 + TEXT_PAD
+  const decor = DECOR[a.type]?.[a.team]
+  const dy = a.type !== 'objective' && isSolo(a.type) && !decor ? TOP_TEXT_SHIFT : 0
 
-  const rects: Rect[] = [[CX - textWidth / 2 - 4, CY - size * 0.75, textWidth + 8, size * 1.5]]
+  const rects: Rect[] = [[CX - textWidth / 2 - 4, CY + dy - size * 0.75, textWidth + 8, size * 1.5]]
   if (a.type === 'objective') {
     rects.push(OBJECTIVE_RECT, UNDERLINE_RECT)
   } else if (isSolo(a.type)) {
     rects.push(TOP_RING, TOP_GLOW_RECT)
-    const decor = DECOR[a.type]?.[a.team]
-    rects.push(decor ? decor.rect : UNDERLINE_RECT)
+    rects.push(decor ? decor.rect : shifted(UNDERLINE_RECT, dy))
   } else {
     rects.push([leftRing - 9, GLOW_Y, GLOW_W, GLOW_H], [rightRing + 1, GLOW_Y, GLOW_W, GLOW_H])
     const decor = DECOR[a.type]?.[a.team]
@@ -170,7 +183,7 @@ export function announceLayout(p: AnnounceParams): Layout {
   const y0 = Math.min(...rects.map((r) => r[1])) - MARGIN
   const x1 = Math.max(...rects.map((r) => r[0] + r[2])) + MARGIN
   const y1 = Math.max(...rects.map((r) => r[1] + r[3])) + MARGIN
-  return { textWidth, size, leftRing, rightRing, x: x0, y: y0, width: x1 - x0, height: y1 - y0 }
+  return { textWidth, dy, size, leftRing, rightRing, x: x0, y: y0, width: x1 - x0, height: y1 - y0 }
 }
 
 function drawAtlas(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement, uv: UV, rect: Rect) {
@@ -217,7 +230,8 @@ function drawTopPortrait(ctx: CanvasRenderingContext2D, p: AnnounceParams, id: s
   drawAtlas(ctx, p.atlas, RING_UV, TOP_RING)
 }
 
-function drawText(ctx: CanvasRenderingContext2D, text: string, type: AnnounceType, size: number) {
+function drawText(ctx: CanvasRenderingContext2D, text: string, type: AnnounceType, size: number, dy = 0) {
+  const cy = CY + dy
   ctx.save()
   ctx.font = announceFont(text, size)
   ctx.textAlign = 'center'
@@ -231,12 +245,12 @@ function drawText(ctx: CanvasRenderingContext2D, text: string, type: AnnounceTyp
   }
   ctx.lineWidth = 2 * FONT_SCALE
   ctx.strokeStyle = 'rgba(0, 0, 0, 0.9)'
-  ctx.strokeText(text, CX, CY)
+  ctx.strokeText(text, CX, cy)
   ctx.shadowColor = 'transparent'
-  const g = ctx.createLinearGradient(0, CY - size / 2, 0, CY + size / 2)
+  const g = ctx.createLinearGradient(0, cy - size / 2, 0, cy + size / 2)
   TEXT_FILL.forEach((c, i) => g.addColorStop(i / (TEXT_FILL.length - 1), c))
   ctx.fillStyle = g
-  ctx.fillText(text, CX, CY)
+  ctx.fillText(text, CX, cy)
   ctx.restore()
 }
 
@@ -282,9 +296,9 @@ export function drawAnnounce(
     const decor = DECOR[a.type]?.[a.team]
     if (atlas) {
       if (decor) drawAtlas(ctx, atlas, decor.uv, decor.rect)
-      else drawAtlas(ctx, atlas, [684, UNDERLINE_V[a.team], 1024, UNDERLINE_V[a.team] + 57], UNDERLINE_RECT)
+      else drawAtlas(ctx, atlas, [684, UNDERLINE_V[a.team], 1024, UNDERLINE_V[a.team] + 57], shifted(UNDERLINE_RECT, l.dy))
     }
-    drawText(ctx, text, a.type, l.size)
+    drawText(ctx, text, a.type, l.size, l.dy)
     if (isSolo(a.type)) {
       drawTopPortrait(ctx, p, a.killer, a.team)
     } else {
