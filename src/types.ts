@@ -8,6 +8,13 @@ export type KillerKind = 'champion' | 'turret' | 'minion' | 'monster'
 /** The three kill icons the game uses: normal, kill streak, shutdown (bounty). */
 export type KillIcon = 'normal' | 'streak' | 'shutdown'
 
+/**
+ * Sound of a row: 'auto' follows the kill icon (see audio/sfx.ts), 'foley' is
+ * the kill sound alone, 'kill1'…'kill5' the kill sound plus the celebration of
+ * the 1st…5th kill of a multikill.
+ */
+export type SoundChoice = 'auto' | 'none' | 'foley' | 'kill1' | 'kill2' | 'kill3' | 'kill4' | 'kill5' | 'assist'
+
 export interface FeedEntry {
   id: string
   killerKind: KillerKind
@@ -21,6 +28,7 @@ export interface FeedEntry {
   assists: string[]
   victim: string
   killIcon: KillIcon
+  sound: SoundChoice
 }
 
 export type BgMode = 'transparent' | 'green' | 'blue' | 'magenta' | 'black' | 'custom'
@@ -44,6 +52,13 @@ export interface AnimSettings {
   fps: number
 }
 
+/** Optional game sound effects in the preview and the video exports. */
+export interface SoundSettings {
+  enabled: boolean
+  /** 0..1 */
+  volume: number
+}
+
 export type Tab = 'feed' | 'announce'
 
 export interface AppState {
@@ -51,11 +66,13 @@ export interface AppState {
   entries: FeedEntry[]
   style: StyleSettings
   anim: AnimSettings
+  sound: SoundSettings
   announce: AnnounceState
 }
 
 export const KILLER_KINDS: KillerKind[] = ['champion', 'turret', 'minion', 'monster']
 export const KILL_ICONS: KillIcon[] = ['normal', 'streak', 'shutdown']
+export const SOUND_CHOICES: SoundChoice[] = ['auto', 'none', 'foley', 'kill1', 'kill2', 'kill3', 'kill4', 'kill5', 'assist']
 export const MAX_ASSISTS = 4
 
 /** The game scales its HUD with screen height against a 1200-pixel reference. */

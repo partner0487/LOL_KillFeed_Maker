@@ -1,4 +1,4 @@
-import type { AnimSettings, FeedEntry, StyleSettings, Team } from '../types'
+import type { AnimSettings, FeedEntry, SoundSettings, StyleSettings, Team } from '../types'
 import { drawGlyph } from './icons'
 import { BACKGROUND_UV, KILL_ICON_POS, KILL_ICON_UV } from './killIcons'
 import { G, type FeedLayout, type RowLayout } from './layout'
@@ -39,6 +39,7 @@ export interface DrawParams {
   killAtlas: HTMLImageElement | undefined
   style: StyleSettings
   anim: AnimSettings
+  sound: SoundSettings
 }
 
 // Background texture multiplied by a colour, at the atlas' native size.

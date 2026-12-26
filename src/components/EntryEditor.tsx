@@ -1,7 +1,17 @@
 import { useState } from 'react'
 import type { ChampionData } from '../ddragon'
 import { useI18n, type Key } from '../i18n'
-import { KILL_ICONS, KILLER_KINDS, MAX_ASSISTS, otherTeam, type FeedEntry, type KillerKind } from '../types'
+import {
+  KILL_ICONS,
+  KILLER_KINDS,
+  MAX_ASSISTS,
+  otherTeam,
+  SOUND_CHOICES,
+  type FeedEntry,
+  type KillerKind,
+  type SoundChoice,
+} from '../types'
+import type { ResolvedSound } from '../audio/sfx'
 import { ChampionButton, ChampionModal, PickerModal } from './ChampionPicker'
 import { DEFAULT_UNIT, MINIONS, MONSTERS, unitImageKey, unitImageUrl } from '../units'
 import { KillIconHelp } from './KillIconHelp'
@@ -12,6 +22,8 @@ interface Props {
   index: number
   count: number
   champions: ChampionData
+  /** What 'auto' resolves to for this row; undefined when sound is off. */
+  autoSound?: ResolvedSound
   onChange: (e: FeedEntry) => void
   onMove: (dir: -1 | 1) => void
   onDuplicate: () => void
@@ -21,7 +33,17 @@ interface Props {
 /** null, 'killer', 'victim', 'unit' (minion / monster), or the assist slot index (assists.length = a new one). */
 type Picking = null | 'killer' | 'victim' | 'unit' | number
 
-export function EntryEditor({ entry, index, count, champions, onChange, onMove, onDuplicate, onRemove }: Props) {
+export function EntryEditor({
+  entry,
+  index,
+  count,
+  champions,
+  autoSound,
+  onChange,
+  onMove,
+  onDuplicate,
+  onRemove,
+}: Props) {
   const { t, lang } = useI18n()
   const [picking, setPicking] = useState<Picking>(null)
   const kt = entry.killerTeam
@@ -152,6 +174,22 @@ export function EntryEditor({ entry, index, count, champions, onChange, onMove, 
             </button>
           ))}
         </div>
+        {autoSound && (
+          <label className="sound-select">
+            <span className="side-label">{t('rowSound')}</span>
+            <select value={entry.sound} onChange={(e) => onChange({ ...entry, sound: e.target.value as SoundChoice })}>
+              {SOUND_CHOICES.map((s) => (
+                <option key={s} value={s}>
+                  {s === 'auto'
+                    ? lang === 'zh'
+                      ? `${t('snd_auto')}（${t(`snd_${autoSound}` as Key)}）`
+                      : `${t('snd_auto')} (${t(`snd_${autoSound}` as Key)})`
+                    : t(`snd_${s}` as Key)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <div className="entry-actions">
           <button className="icon" disabled={index === 0} onClick={() => onMove(-1)} title={t('moveUp')}>
             ↑

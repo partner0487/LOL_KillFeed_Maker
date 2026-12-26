@@ -1,5 +1,14 @@
 import { defaultAnnounce, migrateAnnounce } from './announce/model'
-import { RESOLUTIONS, type AnimSettings, type AppState, type FeedEntry, type KillIcon, type StyleSettings } from './types'
+import {
+  RESOLUTIONS,
+  SOUND_CHOICES,
+  type AnimSettings,
+  type AppState,
+  type FeedEntry,
+  type KillIcon,
+  type SoundSettings,
+  type StyleSettings,
+} from './types'
 
 const KEY = 'lkf-state-v1'
 
@@ -22,6 +31,16 @@ export const defaultAnim: AnimSettings = {
   fps: 60,
 }
 
+export const defaultSound: SoundSettings = {
+  enabled: false,
+  volume: 0.8,
+}
+
+function migrateSound(s: Partial<SoundSettings> = {}): SoundSettings {
+  const volume = typeof s.volume === 'number' ? Math.min(1, Math.max(0, s.volume)) : defaultSound.volume
+  return { enabled: s.enabled === true, volume }
+}
+
 export function newEntry(partial: Partial<FeedEntry> = {}): FeedEntry {
   return {
     id: newId(),
@@ -32,6 +51,7 @@ export function newEntry(partial: Partial<FeedEntry> = {}): FeedEntry {
     assists: [],
     victim: '',
     killIcon: 'normal',
+    sound: 'auto',
     ...partial,
   }
 }
@@ -54,6 +74,7 @@ function migrate(e: Omit<Partial<FeedEntry>, 'killerKind'> & { highlight?: strin
   if (killerKind && killerKind !== 'executed') rest.killerKind = killerKind as FeedEntry['killerKind']
   // Atakhan was removed from the monsters
   if (rest.killerUnit?.startsWith('atakhan')) rest.killerUnit = 'baron'
+  if (rest.sound && !SOUND_CHOICES.includes(rest.sound)) delete rest.sound
   if (rest.killIcon) return rest
   const killIcon: KillIcon =
     highlight === 'shutdown'
@@ -84,13 +105,21 @@ export function loadState(): AppState {
         entries: Array.isArray(s.entries) ? s.entries.map((e) => newEntry(migrate(e))) : sampleEntries(),
         style: migrateStyle(s.style),
         anim: { ...defaultAnim, ...s.anim },
+        sound: migrateSound(s.sound),
         announce: migrateAnnounce(s.announce),
       }
     }
   } catch {
     // corrupted storage: fall back to defaults
   }
-  return { tab: 'feed', entries: sampleEntries(), style: defaultStyle, anim: defaultAnim, announce: defaultAnnounce }
+  return {
+    tab: 'feed',
+    entries: sampleEntries(),
+    style: defaultStyle,
+    anim: defaultAnim,
+    sound: defaultSound,
+    announce: defaultAnnounce,
+  }
 }
 
 export function saveState(s: AppState) {

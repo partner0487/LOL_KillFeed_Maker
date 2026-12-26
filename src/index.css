@@ -946,3 +946,15 @@ button.icon.danger:hover:not(:disabled) {
   width: 100%;
   height: 100%;
 }
+
+/* per-row sound (only when sound is on) */
+.sound-select {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sound-select select {
+  font-size: 13px;
+  padding: 3px 6px;
+  max-width: 170px;
+}

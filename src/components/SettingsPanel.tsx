@@ -1,15 +1,17 @@
 import { useI18n } from '../i18n'
-import type { AnimSettings, StyleSettings } from '../types'
+import type { AnimSettings, SoundSettings, StyleSettings } from '../types'
 import { BackgroundPicker } from './BackgroundPicker'
 
 interface Props {
   style: StyleSettings
   anim: AnimSettings
+  sound: SoundSettings
   onStyle: (s: StyleSettings) => void
   onAnim: (a: AnimSettings) => void
+  onSound: (s: SoundSettings) => void
 }
 
-export function SettingsPanel({ style, anim, onStyle, onAnim }: Props) {
+export function SettingsPanel({ style, anim, sound, onStyle, onAnim, onSound }: Props) {
   const { t } = useI18n()
   const sec = (ms: number) => `${(ms / 1000).toFixed(1)} ${t('seconds')}`
 
@@ -69,6 +71,29 @@ export function SettingsPanel({ style, anim, onStyle, onAnim }: Props) {
           ))}
         </div>
       </div>
+
+      <h2 className="mt">{t('sound')}</h2>
+      <label className="check">
+        <input type="checkbox" checked={sound.enabled} onChange={(e) => onSound({ ...sound, enabled: e.target.checked })} />
+        {t('soundEnable')}
+      </label>
+      {sound.enabled && (
+        <>
+          <div className="field">
+            <span className="field-label">{t('volume')}</span>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={sound.volume}
+              onChange={(e) => onSound({ ...sound, volume: Number(e.target.value) })}
+            />
+            <span className="value">{Math.round(sound.volume * 100)}%</span>
+          </div>
+          <p className="muted small">{t('soundHint')}</p>
+        </>
+      )}
     </section>
   )
 }

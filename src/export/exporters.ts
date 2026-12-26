@@ -1,6 +1,8 @@
 import {
+  AudioBufferSource,
   BufferTarget,
   CanvasSource,
+  canEncodeAudio,
   canEncodeVideo,
   Mp4OutputFormat,
   Output,
@@ -11,6 +13,7 @@ import { GIFEncoder, applyPalette, quantize } from 'gifenc'
 import { zipSync } from 'fflate'
 import { backgroundColor, drawFeed, type DrawParams } from '../render/draw'
 import { totalDuration } from '../render/timeline'
+import { encodeWav, loadSfx, mixDuration, renderMix } from '../audio/sfx'
 
 export type Progress = (fraction: number) => void
 
@@ -62,10 +65,24 @@ export async function exportPng(p: DrawParams, scale: number): Promise<Blob> {
   return toPngBlob(canvas)
 }
 
-function frameTimes(p: DrawParams, fps: number): number[] {
-  const total = totalDuration(p.entries.length, p.anim)
+function frameTimes(total: number, fps: number): number[] {
   const n = Math.max(1, Math.ceil((total / 1000) * fps))
   return Array.from({ length: n }, (_, i) => (i * 1000) / fps)
+}
+
+/** The sounds mixed down, and the animation length that fits them (null when sound is off). */
+async function soundtrack(p: DrawParams): Promise<{ audio: AudioBuffer; duration: number } | null> {
+  if (!p.sound.enabled) return null
+  const bank = await loadSfx()
+  if (bank.size === 0) return null
+  const duration = mixDuration(p.entries, p.anim, bank)
+  return { audio: await renderMix(p.entries, p.anim, bank, p.sound.volume, duration), duration }
+}
+
+export async function exportWav(p: DrawParams): Promise<Blob> {
+  const track = await soundtrack({ ...p, sound: { ...p.sound, enabled: true } })
+  if (!track) throw new Error('no sound files')
+  return encodeWav(track.audio)
 }
 
 export async function exportVideo(
@@ -85,6 +102,10 @@ export async function exportVideo(
   const transparent = bg === null && container === 'webm'
   const fill = bg ?? (container === 'mp4' ? '#00ff00' : null)
 
+  const track = await soundtrack(p)
+  const audioCodec = container === 'webm' ? 'opus' : 'aac'
+  if (track && !(await canEncodeAudio(audioCodec))) throw new UnsupportedError(audioCodec)
+
   const output = new Output({
     format: container === 'webm' ? new WebMOutputFormat() : new Mp4OutputFormat(),
     target: new BufferTarget(),
@@ -95,9 +116,15 @@ export async function exportVideo(
     alpha: transparent ? 'keep' : 'discard',
   })
   output.addVideoTrack(source, { frameRate: fps })
+  const audioSource = track ? new AudioBufferSource({ codec: audioCodec, quality: QUALITY_HIGH }) : null
+  if (audioSource) output.addAudioTrack(audioSource)
   await output.start()
+  if (audioSource && track) {
+    await audioSource.add(track.audio)
+    audioSource.close()
+  }
 
-  const times = frameTimes(p, fps)
+  const times = frameTimes(track?.duration ?? totalDuration(p.entries.length, p.anim), fps)
   for (let i = 0; i < times.length; i++) {
     drawFeed(ctx, p, scale, times[i], fill)
     await source.add(i / fps, 1 / fps)
@@ -115,7 +142,7 @@ export async function exportGif(p: DrawParams, scale: number, onProgress: Progre
   const fps = 25 // GIF delays are in 1/100 s; browsers slow down anything faster than ~50 fps
   const bg = backgroundColor(p.style)
   const gif = GIFEncoder()
-  const times = frameTimes(p, fps)
+  const times = frameTimes(totalDuration(p.entries.length, p.anim), fps)
   for (let i = 0; i < times.length; i++) {
     drawFeed(ctx, p, scale, times[i], bg)
     const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height)
@@ -146,7 +173,9 @@ export async function exportPngSequence(p: DrawParams, scale: number, onProgress
   const { canvas, ctx } = makeCanvas(p, scale)
   const fps = p.anim.fps
   const bg = backgroundColor(p.style)
-  const times = frameTimes(p, fps)
+  // as long as the WAV soundtrack when sound is on, so the two line up in an editor
+  const track = await soundtrack(p)
+  const times = frameTimes(track?.duration ?? totalDuration(p.entries.length, p.anim), fps)
   const files: Record<string, Uint8Array> = {}
   for (let i = 0; i < times.length; i++) {
     drawFeed(ctx, p, scale, times[i], bg)

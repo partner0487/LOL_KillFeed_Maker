@@ -12,6 +12,7 @@ import { dicts, LangContext, loadLang, type Key, type Lang } from './i18n'
 import type { DrawParams } from './render/draw'
 import { KILL_ATLAS_URL } from './render/killIcons'
 import { computeLayout } from './render/layout'
+import { resolveSounds } from './audio/sfx'
 import { loadState, newEntry, newId, sampleEntries, saveState } from './state'
 import type { AppState, FeedEntry, Tab } from './types'
 import { unitImageKey, unitImageUrl, unitMapKey } from './units'
@@ -84,11 +85,20 @@ export default function App() {
     }
   }, [champions, state.entries, state.announce, images])
 
-  const { entries, style, anim } = state
+  const { entries, style, anim, sound } = state
   const params: DrawParams = useMemo(
-    () => ({ entries, layout: computeLayout(entries), images, killAtlas, style, anim }),
-    [entries, style, anim, images, killAtlas],
+    () => ({ entries, layout: computeLayout(entries), images, killAtlas, style, anim, sound }),
+    [entries, style, anim, sound, images, killAtlas],
   )
+  // What 'auto' would give each row, with the other rows as they are set
+  const autoSounds = useMemo(
+    () =>
+      sound.enabled
+        ? entries.map((_, i) => resolveSounds(entries.map((e, j) => (j === i ? { ...e, sound: 'auto' } : e)))[i])
+        : null,
+    [entries, sound.enabled],
+  )
+  const autoSoundFor = (i: number) => autoSounds?.[i]
 
   const { announce, tab } = state
   const annText = announceText(announce, lang)
@@ -204,6 +214,7 @@ export default function App() {
                   index={i}
                   count={entries.length}
                   champions={champions}
+                  autoSound={autoSoundFor(i)}
                   onChange={(ne) => setEntries((list) => list.map((x) => (x.id === ne.id ? ne : x)))}
                   onMove={(dir) => move(i, dir)}
                   onDuplicate={() =>
@@ -226,8 +237,10 @@ export default function App() {
           <SettingsPanel
             style={style}
             anim={anim}
+            sound={sound}
             onStyle={(s) => setState((st) => ({ ...st, style: s }))}
             onAnim={(a) => setState((st) => ({ ...st, anim: a }))}
+            onSound={(snd) => setState((st) => ({ ...st, sound: snd }))}
           />
         </aside>
       </main>
