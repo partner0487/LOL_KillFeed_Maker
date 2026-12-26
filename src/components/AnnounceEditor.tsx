@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ANNOUNCE_TYPES, findObjective, gameText, OBJECTIVES, objectiveImageUrl, type AnnounceState } from '../announce/model'
+import { ANNOUNCE_TYPES, findObjective, gameText, isSolo, OBJECTIVES, objectiveImageUrl, type AnnounceState } from '../announce/model'
 import type { ChampionData } from '../ddragon'
 import { useI18n, type Key } from '../i18n'
 import { otherTeam } from '../types'
@@ -63,20 +63,24 @@ export function AnnounceEditor({ value: a, champions, onChange }: Props) {
             <ChampionButton champions={champions} id={a.killer} team={a.team} size="lg" onClick={() => setPicking('killer')} />
             <div className="side-name">{name(a.killer)}</div>
           </div>
-          <div className="announce-vs" aria-hidden>
-            ⚔
-          </div>
-          <div className="entry-side">
-            <div className="side-label">{t('victim')}</div>
-            <ChampionButton
-              champions={champions}
-              id={a.victim}
-              team={otherTeam(a.team)}
-              size="lg"
-              onClick={() => setPicking('victim')}
-            />
-            <div className="side-name">{name(a.victim)}</div>
-          </div>
+          {!isSolo(a.type) && (
+            <>
+              <div className="announce-vs" aria-hidden>
+                ⚔
+              </div>
+              <div className="entry-side">
+                <div className="side-label">{t('victim')}</div>
+                <ChampionButton
+                  champions={champions}
+                  id={a.victim}
+                  team={otherTeam(a.team)}
+                  size="lg"
+                  onClick={() => setPicking('victim')}
+                />
+                <div className="side-name">{name(a.victim)}</div>
+              </div>
+            </>
+          )}
         </div>
       )}
 

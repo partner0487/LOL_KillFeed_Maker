@@ -3,11 +3,12 @@
 // the layout clientstates/gameplay/ux/announcementbanners/classicbase
 // (1600×1200 UI units, anchored on the screen's top centre), both extracted by
 // CommunityDragon. The game moves the two portraits to the sides of the text;
+// pentakill and ace show only the killer, in the top icon slot above the text;
 // everything else stays where the layout puts it.
 
 import { backgroundColor } from '../render/draw'
 import type { StyleSettings, Team } from '../types'
-import { findObjective, type AnnounceState, type AnnounceType, type Underline } from './model'
+import { findObjective, isSolo, type AnnounceState, type AnnounceType, type Underline } from './model'
 
 export const ANNOUNCE_ATLAS_URL = '/announce/announcementicons.png'
 
@@ -34,6 +35,11 @@ const GLOW_UV: Record<'left' | 'right', Record<Team, UV>> = {
 const GLOW_W = 86
 const GLOW_H = 94
 const GLOW_Y = 127
+
+/** The layout's top icon group (pentakill, ace): one portrait above the text. */
+const TOP_RING: Rect = [761, 65, 80, 80]
+const TOP_GLOW_RECT: Rect = [754, 56, 94, 86]
+const TOP_GLOW_UV: Record<Team, UV> = { blue: [576, 236, 670, 322], red: [482, 236, 576, 322] }
 
 const UNDERLINE_RECT: Rect = [630, 198, 340, 57]
 const UNDERLINE_V: Record<Underline, number> = {
@@ -151,6 +157,10 @@ export function announceLayout(p: AnnounceParams): Layout {
   const rects: Rect[] = [[CX - textWidth / 2 - 4, CY - size * 0.75, textWidth + 8, size * 1.5]]
   if (a.type === 'objective') {
     rects.push(OBJECTIVE_RECT, UNDERLINE_RECT)
+  } else if (isSolo(a.type)) {
+    rects.push(TOP_RING, TOP_GLOW_RECT)
+    const decor = DECOR[a.type]?.[a.team]
+    rects.push(decor ? decor.rect : UNDERLINE_RECT)
   } else {
     rects.push([leftRing - 9, GLOW_Y, GLOW_W, GLOW_H], [rightRing + 1, GLOW_Y, GLOW_W, GLOW_H])
     const decor = DECOR[a.type]?.[a.team]
@@ -197,6 +207,14 @@ function drawPortrait(ctx: CanvasRenderingContext2D, p: AnnounceParams, id: stri
   const gx = side === 'left' ? ringX - 9 : ringX + 1
   drawAtlas(ctx, p.atlas, GLOW_UV[side][team], [gx, GLOW_Y, GLOW_W, GLOW_H])
   drawAtlas(ctx, p.atlas, RING_UV, [ringX, RING_Y, RING, RING])
+}
+
+function drawTopPortrait(ctx: CanvasRenderingContext2D, p: AnnounceParams, id: string, team: Team) {
+  const [x, y, w] = TOP_RING
+  drawRoundImage(ctx, p.images.get(id), x + w / 2, y + w / 2, CONTENT_R, 0.08)
+  if (!p.atlas) return
+  drawAtlas(ctx, p.atlas, TOP_GLOW_UV[team], TOP_GLOW_RECT)
+  drawAtlas(ctx, p.atlas, RING_UV, TOP_RING)
 }
 
 function drawText(ctx: CanvasRenderingContext2D, text: string, type: AnnounceType, size: number) {
@@ -267,9 +285,13 @@ export function drawAnnounce(
       else drawAtlas(ctx, atlas, [684, UNDERLINE_V[a.team], 1024, UNDERLINE_V[a.team] + 57], UNDERLINE_RECT)
     }
     drawText(ctx, text, a.type, l.size)
-    const victimTeam: Team = a.team === 'blue' ? 'red' : 'blue'
-    drawPortrait(ctx, p, a.killer, l.leftRing, 'left', a.team)
-    drawPortrait(ctx, p, a.victim, l.rightRing, 'right', victimTeam)
+    if (isSolo(a.type)) {
+      drawTopPortrait(ctx, p, a.killer, a.team)
+    } else {
+      const victimTeam: Team = a.team === 'blue' ? 'red' : 'blue'
+      drawPortrait(ctx, p, a.killer, l.leftRing, 'left', a.team)
+      drawPortrait(ctx, p, a.victim, l.rightRing, 'right', victimTeam)
+    }
   }
   ctx.restore()
 }

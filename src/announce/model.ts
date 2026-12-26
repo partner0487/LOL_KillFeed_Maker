@@ -16,6 +16,9 @@ export type AnnounceType =
   | 'ace'
   | 'objective'
 
+/** Pentakill and ace show only the killer, centred above the text. */
+export const isSolo = (type: AnnounceType) => type === 'penta' || type === 'ace'
+
 export const ANNOUNCE_TYPES: AnnounceType[] = [
   'slain',
   'firstBlood',
