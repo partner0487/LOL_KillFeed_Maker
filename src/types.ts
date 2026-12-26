@@ -1,3 +1,5 @@
+import type { AnnounceState } from './announce/model'
+
 export type Team = 'blue' | 'red'
 
 /** What scored the kill. Only 'champion' uses a champion portrait. */
@@ -42,10 +44,14 @@ export interface AnimSettings {
   fps: number
 }
 
+export type Tab = 'feed' | 'announce'
+
 export interface AppState {
+  tab: Tab
   entries: FeedEntry[]
   style: StyleSettings
   anim: AnimSettings
+  announce: AnnounceState
 }
 
 export const KILLER_KINDS: KillerKind[] = ['champion', 'turret', 'minion', 'monster']

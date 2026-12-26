@@ -1,3 +1,4 @@
+import { defaultAnnounce, migrateAnnounce } from './announce/model'
 import { RESOLUTIONS, type AnimSettings, type AppState, type FeedEntry, type KillIcon, type StyleSettings } from './types'
 
 const KEY = 'lkf-state-v1'
@@ -79,15 +80,17 @@ export function loadState(): AppState {
     if (raw) {
       const s = JSON.parse(raw) as Partial<AppState>
       return {
+        tab: s.tab === 'announce' ? 'announce' : 'feed',
         entries: Array.isArray(s.entries) ? s.entries.map((e) => newEntry(migrate(e))) : sampleEntries(),
         style: migrateStyle(s.style),
         anim: { ...defaultAnim, ...s.anim },
+        announce: migrateAnnounce(s.announce),
       }
     }
   } catch {
     // corrupted storage: fall back to defaults
   }
-  return { entries: sampleEntries(), style: defaultStyle, anim: defaultAnim }
+  return { tab: 'feed', entries: sampleEntries(), style: defaultStyle, anim: defaultAnim, announce: defaultAnnounce }
 }
 
 export function saveState(s: AppState) {

@@ -1,14 +1,6 @@
-import { useI18n, type Key } from '../i18n'
-import type { AnimSettings, BgMode, StyleSettings } from '../types'
-
-const BG_MODES: { mode: BgMode; swatch: string }[] = [
-  { mode: 'transparent', swatch: 'checker' },
-  { mode: 'green', swatch: '#00ff00' },
-  { mode: 'blue', swatch: '#0000ff' },
-  { mode: 'magenta', swatch: '#ff00ff' },
-  { mode: 'black', swatch: '#000000' },
-  { mode: 'custom', swatch: '' },
-]
+import { useI18n } from '../i18n'
+import type { AnimSettings, StyleSettings } from '../types'
+import { BackgroundPicker } from './BackgroundPicker'
 
 interface Props {
   style: StyleSettings
@@ -24,32 +16,7 @@ export function SettingsPanel({ style, anim, onStyle, onAnim }: Props) {
   return (
     <section className="panel">
       <h2>{t('style')}</h2>
-      <div className="field">
-        <span className="field-label">{t('background')}</span>
-        <div className="swatches">
-          {BG_MODES.map(({ mode, swatch }) => (
-            <button
-              key={mode}
-              className={`swatch ${style.bg === mode ? 'on' : ''}`}
-              onClick={() => onStyle({ ...style, bg: mode })}
-              title={t(`bg_${mode}` as Key)}
-            >
-              <i
-                className={swatch === 'checker' ? 'checker' : ''}
-                style={swatch && swatch !== 'checker' ? { background: swatch } : mode === 'custom' ? { background: style.bgCustom } : undefined}
-              />
-              <span>{t(`bg_${mode}` as Key)}</span>
-            </button>
-          ))}
-          {style.bg === 'custom' && (
-            <input
-              type="color"
-              value={style.bgCustom}
-              onChange={(e) => onStyle({ ...style, bgCustom: e.target.value })}
-            />
-          )}
-        </div>
-      </div>
+      <BackgroundPicker style={style} onStyle={onStyle} />
       <div className="field">
         <span className="field-label">{t('barOpacity')}</span>
         <input

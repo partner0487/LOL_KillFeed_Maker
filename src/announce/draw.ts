@@ -1,0 +1,275 @@
+// Draws the centre-screen announcement. Pieces, positions and sizes are the
+// game's own: the atlas game/assets/ux/announcements/announcementicons.png and
+// the layout clientstates/gameplay/ux/announcementbanners/classicbase
+// (1600×1200 UI units, anchored on the screen's top centre), both extracted by
+// CommunityDragon. The game moves the two portraits to the sides of the text;
+// everything else stays where the layout puts it.
+
+import { backgroundColor } from '../render/draw'
+import type { StyleSettings, Team } from '../types'
+import { findObjective, type AnnounceState, type AnnounceType, type Underline } from './model'
+
+export const ANNOUNCE_ATLAS_URL = '/announce/announcementicons.png'
+
+type UV = [number, number, number, number]
+type Rect = [number, number, number, number] // x, y, w, h
+
+const CX = 800
+/** Middle of the text box (y 149, height 50). */
+const CY = 174
+
+const RING_UV: UV = [0, 0, 80, 80]
+const RING = 80
+const RING_Y = 134
+/** Round portrait inside the ring (the game's content box is 66×65). */
+const CONTENT_R = 33
+/** Space between the text and each ring. */
+const TEXT_PAD = 6
+
+/** Team-coloured half rings, by side and team (blue = ally). */
+const GLOW_UV: Record<'left' | 'right', Record<Team, UV>> = {
+  left: { blue: [80, 0, 166, 94], red: [166, 0, 252, 94] },
+  right: { blue: [338, 0, 424, 94], red: [252, 0, 338, 94] },
+}
+const GLOW_W = 86
+const GLOW_H = 94
+const GLOW_Y = 127
+
+const UNDERLINE_RECT: Rect = [630, 198, 340, 57]
+const UNDERLINE_V: Record<Underline, number> = {
+  blue: 0,
+  purple: 57,
+  red: 114,
+  teal: 171,
+  gold: 228,
+  orange: 285,
+  silver: 342,
+}
+
+const OBJECTIVE_RECT: Rect = [748, 44, 105, 105]
+
+/** Multi-kill decorations (they carry their own line: no underline). */
+const DECOR: Partial<Record<AnnounceType, Record<Team, { uv: UV; rect: Rect }>>> = {
+  double: {
+    blue: { uv: [674, 371, 1010, 575], rect: [630, 72, 336, 204] },
+    red: { uv: [313, 369, 648, 573], rect: [631, 72, 335, 204] },
+  },
+  triple: {
+    blue: { uv: [670, 568, 1024, 722], rect: [624, 102, 354, 154] },
+    red: { uv: [266, 819, 623, 1025], rect: [621, 71, 357, 206] },
+  },
+  quadra: {
+    blue: { uv: [645, 735, 1024, 880], rect: [610, 110, 379, 145] },
+    red: { uv: [645, 880, 1024, 1024], rect: [610, 111, 379, 144] },
+  },
+  penta: {
+    blue: { uv: [0, 554, 439, 845], rect: [580, 37, 439, 291] },
+    red: { uv: [0, 109, 439, 400], rect: [580, 37, 439, 291] },
+  },
+}
+
+/** Font sizes of the game's font descriptions (AnnouncementMajor, ...Pentakill, ...OnAce, ...Epic). */
+const FONT_SIZE: Record<AnnounceType, number> = {
+  slain: 24,
+  firstBlood: 24,
+  double: 24,
+  triple: 24,
+  quadra: 24,
+  penta: 30,
+  shutdown: 24,
+  ace: 30,
+  objective: 24,
+}
+/** Game font sizes are given against a smaller reference than the 1200-unit UI. */
+const FONT_SCALE = 1.5
+/** AnnouncementMajor / Epic cast a shadow; Pentakill and OnAce do not. */
+const HAS_SHADOW: Partial<Record<AnnounceType, boolean>> = { penta: false, ace: false }
+
+/** assets/ux/fonts/announcementtexture.png, the gold fill of the text, top to bottom. */
+const TEXT_FILL = ['#f9e4c0', '#efd7ad', '#dec394', '#ceae7b', '#c39b60']
+
+const MARGIN = 6
+
+const CJK = /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]/
+
+/**
+ * The game's fonts (Beaufort for LOL, FZXHYSZK for zh_tw) are Riot's own:
+ * free look-alikes from Google Fonts stand in for them.
+ */
+export function announceFont(text: string, size: number): string {
+  return CJK.test(text)
+    ? `500 ${size}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`
+    : `700 ${size}px "Cinzel", "Times New Roman", serif`
+}
+
+export const fontSizeOf = (type: AnnounceType) => FONT_SIZE[type] * FONT_SCALE
+
+/** Resolves once the web font for this text is ready (or failed to load). */
+export function ensureFont(text: string, type: AnnounceType): Promise<unknown> {
+  if (!('fonts' in document)) return Promise.resolve()
+  return document.fonts.load(announceFont(text, fontSizeOf(type)), text).catch(() => undefined)
+}
+
+export interface AnnounceParams {
+  announce: AnnounceState
+  text: string
+  images: Map<string, HTMLImageElement>
+  atlas: HTMLImageElement | undefined
+  style: StyleSettings
+  /** Bumped when a web font finishes loading, so the picture is redrawn. */
+  fontTick: number
+}
+
+export const objectiveMapKey = (id: string) => `ann:${id}`
+
+interface Layout {
+  textWidth: number
+  size: number
+  leftRing: number
+  rightRing: number
+  /** Bounds of everything drawn, in UI units. */
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+let measureCtx: CanvasRenderingContext2D | null = null
+
+export function announceLayout(p: AnnounceParams): Layout {
+  const { announce: a, text } = p
+  const size = fontSizeOf(a.type)
+  measureCtx ??= document.createElement('canvas').getContext('2d')
+  let textWidth = text.length * size * 0.8
+  if (measureCtx) {
+    measureCtx.font = announceFont(text, size)
+    textWidth = measureCtx.measureText(text).width
+  }
+  const leftRing = CX - textWidth / 2 - TEXT_PAD - RING
+  const rightRing = CX + textWidth / 2 + TEXT_PAD
+
+  const rects: Rect[] = [[CX - textWidth / 2 - 4, CY - size * 0.75, textWidth + 8, size * 1.5]]
+  if (a.type === 'objective') {
+    rects.push(OBJECTIVE_RECT, UNDERLINE_RECT)
+  } else {
+    rects.push([leftRing - 9, GLOW_Y, GLOW_W, GLOW_H], [rightRing + 1, GLOW_Y, GLOW_W, GLOW_H])
+    const decor = DECOR[a.type]?.[a.team]
+    rects.push(decor ? decor.rect : UNDERLINE_RECT)
+  }
+  const x0 = Math.min(...rects.map((r) => r[0])) - MARGIN
+  const y0 = Math.min(...rects.map((r) => r[1])) - MARGIN
+  const x1 = Math.max(...rects.map((r) => r[0] + r[2])) + MARGIN
+  const y1 = Math.max(...rects.map((r) => r[1] + r[3])) + MARGIN
+  return { textWidth, size, leftRing, rightRing, x: x0, y: y0, width: x1 - x0, height: y1 - y0 }
+}
+
+function drawAtlas(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement, uv: UV, rect: Rect) {
+  let [u0, v0, u1, v1] = uv
+  let [x, y, w, h] = rect
+  // a few layout UVs run past the 1024×1024 atlas: clip them, keeping the scale
+  const sx = w / (u1 - u0)
+  const sy = h / (v1 - v0)
+  if (u0 < 0) (x -= u0 * sx), (w += u0 * sx), (u0 = 0)
+  if (v0 < 0) (y -= v0 * sy), (h += v0 * sy), (v0 = 0)
+  if (u1 > atlas.width) (w -= (u1 - atlas.width) * sx), (u1 = atlas.width)
+  if (v1 > atlas.height) (h -= (v1 - atlas.height) * sy), (v1 = atlas.height)
+  ctx.drawImage(atlas, u0, v0, u1 - u0, v1 - v0, x, y, w, h)
+}
+
+function drawRoundImage(ctx: CanvasRenderingContext2D, img: HTMLImageElement | undefined, cx: number, cy: number, r: number, crop: number) {
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  ctx.clip()
+  if (img) {
+    const c = img.width * crop
+    ctx.drawImage(img, c, c, img.width - 2 * c, img.height - 2 * c, cx - r, cy - r, 2 * r, 2 * r)
+  } else {
+    ctx.fillStyle = '#0d1520'
+    ctx.fill()
+  }
+  ctx.restore()
+}
+
+function drawPortrait(ctx: CanvasRenderingContext2D, p: AnnounceParams, id: string, ringX: number, side: 'left' | 'right', team: Team) {
+  drawRoundImage(ctx, p.images.get(id), ringX + RING / 2, RING_Y + RING / 2, CONTENT_R, 0.08)
+  if (!p.atlas) return
+  const gx = side === 'left' ? ringX - 9 : ringX + 1
+  drawAtlas(ctx, p.atlas, GLOW_UV[side][team], [gx, GLOW_Y, GLOW_W, GLOW_H])
+  drawAtlas(ctx, p.atlas, RING_UV, [ringX, RING_Y, RING, RING])
+}
+
+function drawText(ctx: CanvasRenderingContext2D, text: string, type: AnnounceType, size: number) {
+  ctx.save()
+  ctx.font = announceFont(text, size)
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.lineJoin = 'round'
+  if (HAS_SHADOW[type] !== false) {
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.85)'
+    ctx.shadowOffsetX = 2 * FONT_SCALE * ctx.getTransform().a
+    ctx.shadowOffsetY = 1 * FONT_SCALE * ctx.getTransform().a
+    ctx.shadowBlur = 2 * ctx.getTransform().a
+  }
+  ctx.lineWidth = 2 * FONT_SCALE
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.9)'
+  ctx.strokeText(text, CX, CY)
+  ctx.shadowColor = 'transparent'
+  const g = ctx.createLinearGradient(0, CY - size / 2, 0, CY + size / 2)
+  TEXT_FILL.forEach((c, i) => g.addColorStop(i / (TEXT_FILL.length - 1), c))
+  ctx.fillStyle = g
+  ctx.fillText(text, CX, CY)
+  ctx.restore()
+}
+
+/** Canvas size in pixels at this scale. */
+export function announceSize(p: AnnounceParams, scale: number) {
+  const l = announceLayout(p)
+  return { width: Math.ceil(l.width * scale), height: Math.ceil(l.height * scale) }
+}
+
+export function drawAnnounce(
+  ctx: CanvasRenderingContext2D,
+  p: AnnounceParams,
+  scale: number,
+  bg: string | null = backgroundColor(p.style),
+) {
+  const { announce: a, atlas, text } = p
+  const l = announceLayout(p)
+  ctx.save()
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
+  if (bg) {
+    ctx.fillStyle = bg
+    ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
+  }
+  ctx.setTransform(scale, 0, 0, scale, -l.x * scale, -l.y * scale)
+  ctx.imageSmoothingQuality = 'high'
+
+  if (a.type === 'objective') {
+    const o = findObjective(a.objective)
+    if (atlas) drawAtlas(ctx, atlas, [684, UNDERLINE_V[o.underline], 1024, UNDERLINE_V[o.underline] + 57], UNDERLINE_RECT)
+    drawText(ctx, text, a.type, l.size)
+    const img = p.images.get(objectiveMapKey(o.id))
+    const [x, y, w] = OBJECTIVE_RECT
+    if (o.id === 'dragon_elder') {
+      drawRoundImage(ctx, img, x + w / 2, y + w / 2, w / 2 - 6, 0.04)
+      if (atlas) drawAtlas(ctx, atlas, RING_UV, OBJECTIVE_RECT)
+    } else if (img) {
+      ctx.drawImage(img, x, y, w, w)
+    } else {
+      drawRoundImage(ctx, undefined, x + w / 2, y + w / 2, w / 2, 0)
+    }
+  } else {
+    const decor = DECOR[a.type]?.[a.team]
+    if (atlas) {
+      if (decor) drawAtlas(ctx, atlas, decor.uv, decor.rect)
+      else drawAtlas(ctx, atlas, [684, UNDERLINE_V[a.team], 1024, UNDERLINE_V[a.team] + 57], UNDERLINE_RECT)
+    }
+    drawText(ctx, text, a.type, l.size)
+    const victimTeam: Team = a.team === 'blue' ? 'red' : 'blue'
+    drawPortrait(ctx, p, a.killer, l.leftRing, 'left', a.team)
+    drawPortrait(ctx, p, a.victim, l.rightRing, 'right', victimTeam)
+  }
+  ctx.restore()
+}

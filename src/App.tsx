@@ -1,4 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
+import { ANNOUNCE_ATLAS_URL, ensureFont, objectiveMapKey, type AnnounceParams } from './announce/draw'
+import { announceText, objectiveImageUrl } from './announce/model'
+import { AnnounceEditor } from './components/AnnounceEditor'
+import { AnnouncePanel } from './components/AnnouncePanel'
 import { EntryEditor } from './components/EntryEditor'
 import { ExportPanel } from './components/ExportPanel'
 import { Preview } from './components/Preview'
@@ -9,7 +13,7 @@ import type { DrawParams } from './render/draw'
 import { KILL_ATLAS_URL } from './render/killIcons'
 import { computeLayout } from './render/layout'
 import { loadState, newEntry, newId, sampleEntries, saveState } from './state'
-import type { AppState, FeedEntry } from './types'
+import type { AppState, FeedEntry, Tab } from './types'
 import { unitImageKey, unitImageUrl, unitMapKey } from './units'
 
 export default function App() {
@@ -19,6 +23,8 @@ export default function App() {
   const [loadError, setLoadError] = useState(false)
   const [images, setImages] = useState<Map<string, HTMLImageElement>>(() => new Map())
   const [killAtlas, setKillAtlas] = useState<HTMLImageElement>()
+  const [annAtlas, setAnnAtlas] = useState<HTMLImageElement>()
+  const [fontTick, setFontTick] = useState(0)
   const t = (k: Key) => dicts[lang][k]
 
   const setLang = (l: Lang) => {
@@ -37,6 +43,9 @@ export default function App() {
     loadImage(KILL_ATLAS_URL)
       .then(setKillAtlas)
       .catch((err) => console.warn(err))
+    loadImage(ANNOUNCE_ATLAS_URL)
+      .then(setAnnAtlas)
+      .catch((err) => console.warn(err))
     loadChampions()
       .then(setChampions)
       .catch((err) => {
@@ -54,25 +63,45 @@ export default function App() {
       if (e.victim) ids.add(e.victim)
       e.assists.forEach((a) => ids.add(a))
     }
+    const an = state.announce
+    if (an.killer) ids.add(an.killer)
+    if (an.victim) ids.add(an.victim)
     const urls = new Map<string, string>()
     for (const id of ids) if (champions.byId.has(id)) urls.set(id, iconUrl(champions.version, id))
     for (const e of state.entries) {
       const key = unitImageKey(e.killerKind, e.killerUnit, e.killerTeam)
       if (key) urls.set(unitMapKey(key), unitImageUrl(key))
     }
+    urls.set(objectiveMapKey(an.objective), objectiveImageUrl(an.objective))
     for (const [id, url] of urls) {
       if (images.has(id)) continue
       loadImage(url)
         .then((img) => setImages((prev) => (prev.has(id) ? prev : new Map(prev).set(id, img))))
         .catch((err) => console.warn(err))
     }
-  }, [champions, state.entries, images])
+  }, [champions, state.entries, state.announce, images])
 
   const { entries, style, anim } = state
   const params: DrawParams = useMemo(
     () => ({ entries, layout: computeLayout(entries), images, killAtlas, style, anim }),
     [entries, style, anim, images, killAtlas],
   )
+
+  const { announce, tab } = state
+  const annText = announceText(announce, lang)
+  // Web fonts load per character range: redraw once the text's glyphs arrive
+  useEffect(() => {
+    let live = true
+    ensureFont(annText, announce.type).then(() => live && setFontTick((n) => n + 1))
+    return () => {
+      live = false
+    }
+  }, [annText, announce.type])
+  const annParams: AnnounceParams = useMemo(
+    () => ({ announce, text: annText, images, atlas: annAtlas, style, fontTick }),
+    [announce, annText, images, annAtlas, style, fontTick],
+  )
+  const setTab = (tab: Tab) => setState((s) => ({ ...s, tab }))
 
   const setEntries = (fn: (list: FeedEntry[]) => FeedEntry[]) =>
     setState((s) => ({ ...s, entries: fn(s.entries) }))
@@ -109,6 +138,35 @@ export default function App() {
         </div>
       </header>
 
+      <nav className="tabs" role="tablist">
+        {(['feed', 'announce'] as const).map((id) => (
+          <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
+            {t(id === 'feed' ? 'tabFeed' : 'tabAnnounce')}
+          </button>
+        ))}
+      </nav>
+
+      {tab === 'announce' ? (
+        <main className="layout">
+          <section className="panel entries-panel">
+            <div className="panel-head">
+              <h2>{t('annPanel')}</h2>
+            </div>
+            {loadError && <p className="err">{t('loadFailed')}</p>}
+            {!champions && !loadError && <p className="muted">{t('loading')}</p>}
+            {champions && (
+              <AnnounceEditor
+                value={announce}
+                champions={champions}
+                onChange={(a) => setState((s) => ({ ...s, announce: a }))}
+              />
+            )}
+          </section>
+          <aside className="side">
+            <AnnouncePanel params={annParams} onStyle={(st) => setState((s) => ({ ...s, style: st }))} />
+          </aside>
+        </main>
+      ) : (
       <main className="layout">
         <section className="panel entries-panel">
           <div className="panel-head">
@@ -170,6 +228,7 @@ export default function App() {
           />
         </aside>
       </main>
+      )}
 
       <footer className="foot muted small">
         {champions && (
