@@ -1,21 +1,11 @@
-import type { AnimSettings, FeedEntry, Highlight, StyleSettings, Team } from '../types'
+import type { AnimSettings, FeedEntry, StyleSettings, Team } from '../types'
 import { otherTeam } from '../types'
 import { drawGlyph, type Glyph } from './icons'
-import { labelFont, M, ROW_H, type FeedLayout, type RowLayout } from './layout'
+import { GAME_PORTRAIT, KILL_ICON_UV } from './killIcons'
+import { M, ROW_H, type FeedLayout, type RowLayout } from './layout'
 import { rowState, STATIC_ROW } from './timeline'
 
 export const TEAM_COLOR: Record<Team, string> = { blue: '#3d9df3', red: '#ee4a3f' }
-
-const HL_COLOR: Record<Highlight, string> = {
-  none: '#ffffff',
-  firstBlood: '#ff5a4e',
-  double: '#f2cf6b',
-  triple: '#f2cf6b',
-  quadra: '#ffb547',
-  penta: '#ff9a2e',
-  shutdown: '#ffd84d',
-  ace: '#ff7a3d',
-}
 
 const BG: Record<StyleSettings['bg'], string | null> = {
   transparent: null,
@@ -36,6 +26,8 @@ export interface DrawParams {
   entries: FeedEntry[]
   layout: FeedLayout
   images: Map<string, HTMLImageElement>
+  /** The game's kill-callout atlas; vector swords are drawn until it loads. */
+  killAtlas: HTMLImageElement | undefined
   style: StyleSettings
   anim: AnimSettings
 }
@@ -99,6 +91,7 @@ function drawRow(
   e: FeedEntry,
   rl: RowLayout,
   images: Map<string, HTMLImageElement>,
+  killAtlas: HTMLImageElement | undefined,
   style: StyleSettings,
   alpha: number,
   flash: number,
@@ -133,17 +126,6 @@ function drawRow(
   ctx.stroke()
 
   const py = y + M.PAD
-  if (rl.label) {
-    const color = HL_COLOR[e.highlight]
-    ctx.save()
-    ctx.font = labelFont()
-    ctx.textBaseline = 'middle'
-    ctx.shadowColor = hexA(color, 0.65)
-    ctx.shadowBlur = 8
-    ctx.fillStyle = color
-    ctx.fillText(rl.label, x + rl.labelX + 2, y + ROW_H / 2 + 1)
-    ctx.restore()
-  }
 
   if (e.killerKind === 'champion') {
     drawPortrait(ctx, images.get(e.killer), x + rl.killerX, py, M.P, kc, 2)
@@ -154,7 +136,19 @@ function drawRow(
   const ay = y + (ROW_H - M.A) / 2
   e.assists.forEach((id, i) => drawPortrait(ctx, images.get(id), x + rl.assistX[i], ay, M.A, kc, 1.5))
 
-  drawGlyph(ctx, 'swords', x + rl.swordX, y + (ROW_H - M.SW) / 2, M.SW, '#ece4cf')
+  if (killAtlas) {
+    // Same size relative to the portraits as in game.
+    const [u0, v0, u1, v1] = KILL_ICON_UV[e.killIcon]
+    const k = (M.P / GAME_PORTRAIT) * 1.1
+    const iw = (u1 - u0) * k
+    const ih = (v1 - v0) * k
+    ctx.save()
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(killAtlas, u0, v0, u1 - u0, v1 - v0, x + rl.swordX + (M.SW - iw) / 2, y + (ROW_H - ih) / 2, iw, ih)
+    ctx.restore()
+  } else {
+    drawGlyph(ctx, 'swords', x + rl.swordX, y + (ROW_H - M.SW) / 2, M.SW, '#ece4cf')
+  }
   drawPortrait(ctx, images.get(e.victim), x + rl.victimX, py, M.P, vc, 2)
 
   if (flash > 0) {
@@ -194,7 +188,7 @@ export function drawFeed(
       const right = style.align === 'right'
       const x0 = right ? layout.width - M.MARGIN - rl.width : M.MARGIN
       const dx = (right ? 1 : -1) * st.slide * SLIDE_DIST
-      drawRow(ctx, x0 + dx, y, e, rl, p.images, style, st.alpha, st.flash)
+      drawRow(ctx, x0 + dx, y, e, rl, p.images, p.killAtlas, style, st.alpha, st.flash)
     }
     y += st.weight * (ROW_H + M.ROWGAP)
   })

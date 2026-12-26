@@ -760,3 +760,21 @@ button.icon.danger:hover:not(:disabled) {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.kill-icon {
+  display: inline-block;
+  background-repeat: no-repeat;
+  image-rendering: auto;
+}
+
+.seg.kill-icons button {
+  padding: 3px 8px;
+  display: grid;
+  place-items: center;
+  background: #12243d;
+}
+
+.seg.kill-icons button.on {
+  background: #2a5a96;
+  box-shadow: 0 0 0 2px var(--gold) inset;
+}

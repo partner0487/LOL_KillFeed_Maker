@@ -3,15 +3,8 @@ export type Team = 'blue' | 'red'
 /** What scored the kill. Only 'champion' uses a champion portrait. */
 export type KillerKind = 'champion' | 'turret' | 'minion' | 'monster' | 'executed'
 
-export type Highlight =
-  | 'none'
-  | 'firstBlood'
-  | 'double'
-  | 'triple'
-  | 'quadra'
-  | 'penta'
-  | 'shutdown'
-  | 'ace'
+/** The three kill icons the game uses: normal, kill streak, shutdown (bounty). */
+export type KillIcon = 'normal' | 'streak' | 'shutdown'
 
 export interface FeedEntry {
   id: string
@@ -23,7 +16,7 @@ export interface FeedEntry {
   /** Up to 4 champion ids. */
   assists: string[]
   victim: string
-  highlight: Highlight
+  killIcon: KillIcon
 }
 
 export type BgMode = 'transparent' | 'green' | 'blue' | 'magenta' | 'black' | 'custom'
@@ -34,7 +27,6 @@ export interface StyleSettings {
   bgCustom: string
   /** Opacity of the dark bar behind each row, 0..1. */
   barOpacity: number
-  showHighlight: boolean
   exportScale: number
 }
 
@@ -55,16 +47,7 @@ export interface AppState {
 }
 
 export const KILLER_KINDS: KillerKind[] = ['champion', 'turret', 'minion', 'monster', 'executed']
-export const HIGHLIGHTS: Highlight[] = [
-  'none',
-  'firstBlood',
-  'double',
-  'triple',
-  'quadra',
-  'penta',
-  'shutdown',
-  'ace',
-]
+export const KILL_ICONS: KillIcon[] = ['normal', 'streak', 'shutdown']
 export const MAX_ASSISTS = 4
 
 export const otherTeam = (t: Team): Team => (t === 'blue' ? 'red' : 'blue')

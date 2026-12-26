@@ -5,7 +5,7 @@
 ## 功能
 
 - 多行擊殺通知，可上下移動、複製；擊殺者可選英雄、防禦塔、小兵、野怪、處決
-- 藍方／紅方、最多 4 名助攻、首殺／雙殺～五殺／終結／團滅標示
+- 藍方／紅方、最多 4 名助攻；擊殺圖示可選普通擊殺、連殺、終結（賞金），用的是遊戲內的原圖
 - 動畫：一行一行滑入、停留、淡出，可調間隔、停留時間、影格率
 - 背景：透明、綠幕、藍幕、洋紅、黑色、自訂顏色
 - 匯出（1×～3× 解析度）：
@@ -17,7 +17,7 @@
 - 介面與英雄名稱可切換繁體中文／英文
 - 設定自動存在瀏覽器（localStorage）
 
-英雄清單與頭像來自 Riot 的 [Data Dragon](https://developer.riotgames.com/docs/lol#data-dragon)，會自動抓最新版本。影片用瀏覽器的 WebCodecs 編碼，建議使用最新版 Chrome 或 Edge。
+英雄清單與頭像來自 Riot 的 [Data Dragon](https://developer.riotgames.com/docs/lol#data-dragon)，會自動抓最新版本。擊殺圖示來自遊戲檔案 `killcalloutatlas.png`（由 [CommunityDragon](https://raw.communitydragon.org/) 解包），放在 `public/killfeed/`。影片用瀏覽器的 WebCodecs 編碼，建議使用最新版 Chrome 或 Edge。
 
 ## 開發
 

@@ -6,6 +6,7 @@ import { SettingsPanel } from './components/SettingsPanel'
 import { iconUrl, loadChampions, loadImage, type ChampionData } from './ddragon'
 import { dicts, LangContext, loadLang, type Key, type Lang } from './i18n'
 import type { DrawParams } from './render/draw'
+import { KILL_ATLAS_URL } from './render/killIcons'
 import { computeLayout } from './render/layout'
 import { loadState, newEntry, newId, sampleEntries, saveState } from './state'
 import type { AppState, FeedEntry } from './types'
@@ -16,6 +17,7 @@ export default function App() {
   const [champions, setChampions] = useState<ChampionData | null>(null)
   const [loadError, setLoadError] = useState(false)
   const [images, setImages] = useState<Map<string, HTMLImageElement>>(() => new Map())
+  const [killAtlas, setKillAtlas] = useState<HTMLImageElement>()
   const t = (k: Key) => dicts[lang][k]
 
   const setLang = (l: Lang) => {
@@ -31,6 +33,9 @@ export default function App() {
   useEffect(() => saveState(state), [state])
 
   useEffect(() => {
+    loadImage(KILL_ATLAS_URL)
+      .then(setKillAtlas)
+      .catch((err) => console.warn(err))
     loadChampions()
       .then(setChampions)
       .catch((err) => {
@@ -57,12 +62,10 @@ export default function App() {
   }, [champions, state.entries, images])
 
   const { entries, style, anim } = state
-  const params: DrawParams = useMemo(() => {
-    const labels = entries.map((e) =>
-      style.showHighlight && e.highlight !== 'none' ? dicts[lang][`hl_${e.highlight}` as Key] : '',
-    )
-    return { entries, layout: computeLayout(entries, labels), images, style, anim }
-  }, [entries, style, anim, images, lang])
+  const params: DrawParams = useMemo(
+    () => ({ entries, layout: computeLayout(entries), images, killAtlas, style, anim }),
+    [entries, style, anim, images, killAtlas],
+  )
 
   const setEntries = (fn: (list: FeedEntry[]) => FeedEntry[]) =>
     setState((s) => ({ ...s, entries: fn(s.entries) }))

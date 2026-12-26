@@ -72,14 +72,6 @@ export function SettingsPanel({ style, anim, onStyle, onAnim }: Props) {
         />
         <span className="value">{Math.round(style.barOpacity * 100)}%</span>
       </div>
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={style.showHighlight}
-          onChange={(e) => onStyle({ ...style, showHighlight: e.target.checked })}
-        />
-        {t('showHighlight')}
-      </label>
 
       <h2 className="mt">{t('animation')}</h2>
       <div className="field">

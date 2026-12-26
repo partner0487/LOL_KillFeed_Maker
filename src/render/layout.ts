@@ -11,18 +11,12 @@ export const M = {
   ROWGAP: 6, // between rows
   MARGIN: 14, // around the whole feed
   RADIUS: 6,
-  FONT: 15,
 }
 
 export const ROW_H = M.P + 2 * M.PAD
 
-export const FONT_STACK = '"Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif'
-export const labelFont = () => `800 ${M.FONT}px ${FONT_STACK}`
-
 export interface RowLayout {
   width: number
-  label: string
-  labelX: number
   killerX: number
   assistX: number[]
   swordX: number
@@ -35,18 +29,8 @@ export interface FeedLayout {
   height: number
 }
 
-let measureCtx: CanvasRenderingContext2D | null = null
-function measure(text: string): number {
-  if (!measureCtx) measureCtx = document.createElement('canvas').getContext('2d')
-  if (!measureCtx) return text.length * M.FONT
-  measureCtx.font = labelFont()
-  return Math.ceil(measureCtx.measureText(text).width)
-}
-
-export function layoutRow(entry: FeedEntry, label: string): RowLayout {
+export function layoutRow(entry: FeedEntry): RowLayout {
   let x = M.PAD
-  const labelX = x
-  if (label) x += measure(label) + M.GAP
   const killerX = x
   x += M.P
   const assistX: number[] = []
@@ -63,11 +47,11 @@ export function layoutRow(entry: FeedEntry, label: string): RowLayout {
   x += M.SW + M.GAP
   const victimX = x
   x += M.P + M.PAD
-  return { width: x, label, labelX, killerX, assistX, swordX, victimX }
+  return { width: x, killerX, assistX, swordX, victimX }
 }
 
-export function computeLayout(entries: FeedEntry[], labels: string[]): FeedLayout {
-  const rows = entries.map((e, i) => layoutRow(e, labels[i] ?? ''))
+export function computeLayout(entries: FeedEntry[]): FeedLayout {
+  const rows = entries.map(layoutRow)
   const maxW = rows.reduce((m, r) => Math.max(m, r.width), 0)
   const n = Math.max(rows.length, 1)
   return {

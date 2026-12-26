@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import type { ChampionData } from '../ddragon'
 import { useI18n, type Key } from '../i18n'
-import { HIGHLIGHTS, KILLER_KINDS, MAX_ASSISTS, otherTeam, type FeedEntry, type KillerKind } from '../types'
+import { KILL_ICONS, KILLER_KINDS, MAX_ASSISTS, otherTeam, type FeedEntry, type KillerKind } from '../types'
 import { ChampionButton, ChampionModal } from './ChampionPicker'
 import { GlyphIcon } from './GlyphIcon'
+import { KillIconView } from './KillIconView'
 
 interface Props {
   entry: FeedEntry
@@ -101,7 +102,7 @@ export function EntryEditor({ entry, index, count, champions, onChange, onMove, 
       </div>
 
       <div className="entry-swords" aria-hidden>
-        <GlyphIcon glyph="swords" />
+        <KillIconView icon={entry.killIcon} scale={1.3} />
       </div>
 
       <div className="entry-side">
@@ -111,20 +112,21 @@ export function EntryEditor({ entry, index, count, champions, onChange, onMove, 
       </div>
 
       <div className="entry-meta">
-        <label className="side-label" htmlFor={`hl-${entry.id}`}>
-          {t('highlight')}
-        </label>
-        <select
-          id={`hl-${entry.id}`}
-          value={entry.highlight}
-          onChange={(e) => onChange({ ...entry, highlight: e.target.value as FeedEntry['highlight'] })}
-        >
-          {HIGHLIGHTS.map((h) => (
-            <option key={h} value={h}>
-              {t(`hl_${h}` as Key)}
-            </option>
+        <span className="side-label">{t('killIcon')}</span>
+        <div className="seg kill-icons" role="radiogroup" aria-label={t('killIcon')}>
+          {KILL_ICONS.map((k) => (
+            <button
+              key={k}
+              role="radio"
+              aria-checked={entry.killIcon === k}
+              className={entry.killIcon === k ? 'on' : ''}
+              onClick={() => onChange({ ...entry, killIcon: k })}
+              title={t(`ki_${k}` as Key)}
+            >
+              <KillIconView icon={k} />
+            </button>
           ))}
-        </select>
+        </div>
         <div className="entry-actions">
           <button className="icon" disabled={index === 0} onClick={() => onMove(-1)} title={t('moveUp')}>
             ↑

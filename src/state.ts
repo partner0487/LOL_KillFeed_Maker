@@ -1,4 +1,4 @@
-import type { AnimSettings, AppState, FeedEntry, StyleSettings } from './types'
+import type { AnimSettings, AppState, FeedEntry, KillIcon, StyleSettings } from './types'
 
 const KEY = 'lkf-state-v1'
 
@@ -12,7 +12,6 @@ export const defaultStyle: StyleSettings = {
   bg: 'transparent',
   bgCustom: '#00ff00',
   barOpacity: 0.82,
-  showHighlight: true,
   exportScale: 2,
 }
 
@@ -31,18 +30,32 @@ export function newEntry(partial: Partial<FeedEntry> = {}): FeedEntry {
     killerTeam: 'blue',
     assists: [],
     victim: '',
-    highlight: 'none',
+    killIcon: 'normal',
     ...partial,
   }
 }
 
 export function sampleEntries(): FeedEntry[] {
   return [
-    newEntry({ killer: 'Ahri', assists: ['LeeSin'], victim: 'Zed', highlight: 'firstBlood' }),
+    newEntry({ killer: 'Ahri', assists: ['LeeSin'], victim: 'Zed' }),
     newEntry({ killer: 'Jinx', assists: ['Thresh'], victim: 'Yasuo' }),
-    newEntry({ killer: 'Jinx', assists: ['Thresh', 'Ahri'], victim: 'Lux', highlight: 'double' }),
+    newEntry({ killer: 'Jinx', assists: ['Thresh', 'Ahri'], victim: 'Lux', killIcon: 'streak' }),
+    newEntry({ killerTeam: 'red', killer: 'Yasuo', victim: 'Jinx', killIcon: 'shutdown' }),
     newEntry({ killerKind: 'turret', killerTeam: 'red', victim: 'LeeSin' }),
   ]
+}
+
+/** Version 0.1 stored a text tag ("highlight"); map it to the kill icon it implied. */
+function migrate(e: Partial<FeedEntry> & { highlight?: string }): Partial<FeedEntry> {
+  const { highlight, ...rest } = e
+  if (rest.killIcon) return rest
+  const killIcon: KillIcon =
+    highlight === 'shutdown'
+      ? 'shutdown'
+      : highlight && ['double', 'triple', 'quadra', 'penta'].includes(highlight)
+        ? 'streak'
+        : 'normal'
+  return { ...rest, killIcon }
 }
 
 export function loadState(): AppState {
@@ -51,7 +64,7 @@ export function loadState(): AppState {
     if (raw) {
       const s = JSON.parse(raw) as Partial<AppState>
       return {
-        entries: Array.isArray(s.entries) ? s.entries.map((e) => newEntry({ ...e })) : sampleEntries(),
+        entries: Array.isArray(s.entries) ? s.entries.map((e) => newEntry(migrate(e))) : sampleEntries(),
         style: { ...defaultStyle, ...s.style },
         anim: { ...defaultAnim, ...s.anim },
       }
