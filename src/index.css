@@ -765,3 +765,94 @@ button.icon.danger:hover:not(:disabled) {
   background: #2a5a96;
   box-shadow: 0 0 0 2px var(--gold) inset;
 }
+
+/* ---------- kill icon help ---------- */
+
+.meta-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.help-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.help-btn {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  color: var(--gold);
+  border-color: var(--gold-2);
+  background: transparent;
+}
+
+.help-pop {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 30;
+  width: 280px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  color: var(--text);
+  font-size: 0.85rem;
+  letter-spacing: 0;
+  text-align: left;
+}
+
+.help-wrap:hover .help-pop,
+.help-wrap:focus-within .help-pop {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@media (max-width: 760px) {
+  .help-pop {
+    right: auto;
+    left: -8px;
+    width: min(280px, calc(100vw - 48px));
+  }
+}
+
+.help-title {
+  color: var(--gold);
+}
+
+.help-row {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 10px;
+  align-items: center;
+}
+
+.help-row > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.help-row .muted {
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.help-icon {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  border-radius: 6px;
+  background: #12243d;
+}

@@ -4,6 +4,7 @@ import { useI18n, type Key } from '../i18n'
 import { KILL_ICONS, KILLER_KINDS, MAX_ASSISTS, otherTeam, type FeedEntry, type KillerKind } from '../types'
 import { ChampionButton, ChampionModal, PickerModal } from './ChampionPicker'
 import { DEFAULT_UNIT, MINIONS, MONSTERS, unitImageKey, unitImageUrl } from '../units'
+import { KillIconHelp } from './KillIconHelp'
 import { KillIconView } from './KillIconView'
 
 interface Props {
@@ -133,7 +134,10 @@ export function EntryEditor({ entry, index, count, champions, onChange, onMove, 
       </div>
 
       <div className="entry-meta">
-        <span className="side-label">{t('killIcon')}</span>
+        <span className="side-label meta-label">
+          {t('killIcon')}
+          <KillIconHelp />
+        </span>
         <div className="seg kill-icons" role="radiogroup" aria-label={t('killIcon')}>
           {KILL_ICONS.map((k) => (
             <button
