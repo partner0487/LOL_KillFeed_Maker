@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { ChampionData } from '../ddragon'
 import { useI18n, type Key } from '../i18n'
 import { KILL_ICONS, KILLER_KINDS, MAX_ASSISTS, otherTeam, type FeedEntry, type KillerKind } from '../types'
-import { ChampionButton, ChampionModal } from './ChampionPicker'
+import { ChampionButton, ChampionModal, PickerModal } from './ChampionPicker'
 import { DEFAULT_UNIT, MINIONS, MONSTERS, unitImageKey, unitImageUrl } from '../units'
 import { KillIconView } from './KillIconView'
 
@@ -17,8 +17,8 @@ interface Props {
   onRemove: () => void
 }
 
-/** null, 'killer', 'victim', or the assist slot index (assists.length = a new one). */
-type Picking = null | 'killer' | 'victim' | number
+/** null, 'killer', 'victim', 'monster', or the assist slot index (assists.length = a new one). */
+type Picking = null | 'killer' | 'victim' | 'monster' | number
 
 export function EntryEditor({ entry, index, count, champions, onChange, onMove, onDuplicate, onRemove }: Props) {
   const { t, lang } = useI18n()
@@ -29,6 +29,7 @@ export function EntryEditor({ entry, index, count, champions, onChange, onMove, 
   const unitKey = unitImageKey(entry.killerKind, entry.killerUnit, kt)
   const unitList = entry.killerKind === 'minion' ? MINIONS : entry.killerKind === 'monster' ? MONSTERS : null
   const unitName = unitList?.find((u) => u.id === entry.killerUnit)?.name[lang]
+  const monsterItems = MONSTERS.map((m) => ({ id: m.id, ...m.name, img: unitImageUrl(m.id) }))
   const killerName =
     entry.killerKind === 'champion' ? name(entry.killer) : (unitName ?? t(`kind_${entry.killerKind}` as Key))
 
@@ -52,6 +53,10 @@ export function EntryEditor({ entry, index, count, champions, onChange, onMove, 
         <div className="side-row">
           {entry.killerKind === 'champion' ? (
             <ChampionButton champions={champions} id={entry.killer} team={kt} size="lg" onClick={() => setPicking('killer')} />
+          ) : entry.killerKind === 'monster' ? (
+            <button className={`portrait lg team-${kt}`} onClick={() => setPicking('monster')} title={t('pickMonster')}>
+              {unitKey && <img src={unitImageUrl(unitKey)} alt={killerName} />}
+            </button>
           ) : (
             <span className={`portrait lg team-${kt}`}>
               {unitKey && <img src={unitImageUrl(unitKey)} alt={killerName} />}
@@ -71,7 +76,7 @@ export function EntryEditor({ entry, index, count, champions, onChange, onMove, 
                 </option>
               ))}
             </select>
-            {unitList && (
+            {entry.killerKind === 'minion' && unitList && (
               <select
                 value={entry.killerUnit}
                 onChange={(e) => onChange({ ...entry, killerUnit: e.target.value })}
@@ -166,7 +171,20 @@ export function EntryEditor({ entry, index, count, champions, onChange, onMove, 
         </div>
       </div>
 
-      {picking !== null && (
+      {picking === 'monster' && (
+        <PickerModal
+          items={monsterItems}
+          title={t('pickMonster')}
+          placeholder={t('searchMonster')}
+          onPick={(id) => {
+            onChange({ ...entry, killerUnit: id })
+            setPicking(null)
+          }}
+          onClose={() => setPicking(null)}
+        />
+      )}
+
+      {picking !== null && picking !== 'monster' && (
         <ChampionModal
           champions={champions}
           exclude={typeof picking === 'number' ? [entry.killer, ...entry.assists.filter((_, j) => j !== picking)] : []}

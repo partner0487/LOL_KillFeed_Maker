@@ -51,6 +51,8 @@ function migrate(e: Omit<Partial<FeedEntry>, 'killerKind'> & { highlight?: strin
   // "executed" was removed: such rows become champion kills to fill in again
   const rest: Partial<FeedEntry> = { ...raw }
   if (killerKind && killerKind !== 'executed') rest.killerKind = killerKind as FeedEntry['killerKind']
+  // Atakhan was removed from the monsters
+  if (rest.killerUnit?.startsWith('atakhan')) rest.killerUnit = 'baron'
   if (rest.killIcon) return rest
   const killIcon: KillIcon =
     highlight === 'shutdown'

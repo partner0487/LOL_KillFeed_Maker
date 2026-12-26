@@ -2,23 +2,27 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { iconUrl, matchChampion, type ChampionData } from '../ddragon'
 import { useI18n } from '../i18n'
 
-interface ModalProps {
-  champions: ChampionData
-  exclude?: string[]
+export interface PickItem {
+  id: string
+  zh: string
+  en: string
+  img: string
+}
+
+interface PickerProps {
+  items: PickItem[]
+  title: string
+  placeholder: string
   onPick: (id: string) => void
   onClose: () => void
 }
 
-export function ChampionModal({ champions, exclude = [], onPick, onClose }: ModalProps) {
+/** Searchable grid of pictures with names, shown in order. */
+export function PickerModal({ items, title, placeholder, onPick, onClose }: PickerProps) {
   const { t, lang } = useI18n()
   const [query, setQuery] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
-
-  const sorted = useMemo(() => {
-    const collator = new Intl.Collator(lang === 'zh' ? 'zh-Hant-TW' : 'en')
-    return [...champions.list].sort((a, b) => collator.compare(a[lang], b[lang]))
-  }, [champions, lang])
-  const shown = sorted.filter((c) => !exclude.includes(c.id) && matchChampion(c, query))
+  const shown = items.filter((c) => matchChampion(c, query))
 
   useEffect(() => {
     inputRef.current?.focus()
@@ -29,12 +33,12 @@ export function ChampionModal({ champions, exclude = [], onPick, onClose }: Moda
 
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-label={t('pick')}>
+      <div className="modal" role="dialog" aria-label={title}>
         <div className="modal-head">
           <input
             ref={inputRef}
             className="search"
-            placeholder={t('searchChampion')}
+            placeholder={placeholder}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
@@ -48,7 +52,7 @@ export function ChampionModal({ champions, exclude = [], onPick, onClose }: Moda
         <div className="champ-grid">
           {shown.map((c) => (
             <button key={c.id} className="champ-cell" onClick={() => onPick(c.id)} title={`${c.zh} / ${c.en}`}>
-              <img src={iconUrl(champions.version, c.id)} alt="" loading="lazy" />
+              <img src={c.img} alt="" loading="lazy" />
               <span>{c[lang]}</span>
             </button>
           ))}
@@ -57,6 +61,25 @@ export function ChampionModal({ champions, exclude = [], onPick, onClose }: Moda
       </div>
     </div>
   )
+}
+
+interface ModalProps {
+  champions: ChampionData
+  exclude?: string[]
+  onPick: (id: string) => void
+  onClose: () => void
+}
+
+export function ChampionModal({ champions, exclude = [], onPick, onClose }: ModalProps) {
+  const { t, lang } = useI18n()
+  const items = useMemo(() => {
+    const collator = new Intl.Collator(lang === 'zh' ? 'zh-Hant-TW' : 'en')
+    return champions.list
+      .filter((c) => !exclude.includes(c.id))
+      .sort((a, b) => collator.compare(a[lang], b[lang]))
+      .map((c) => ({ ...c, img: iconUrl(champions.version, c.id) }))
+  }, [champions, lang, exclude])
+  return <PickerModal items={items} title={t('pick')} placeholder={t('searchChampion')} onPick={onPick} onClose={onClose} />
 }
 
 interface ButtonProps {

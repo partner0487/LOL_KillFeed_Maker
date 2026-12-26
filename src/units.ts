@@ -26,8 +26,6 @@ export const MONSTERS: { id: string; name: Names }[] = [
   { id: 'dragon_chemtech', name: { zh: '生化科技飛龍', en: 'Chemtech Drake' } },
   { id: 'herald', name: { zh: '預示者', en: 'Rift Herald' } },
   { id: 'voidgrub', name: { zh: '虛空幼蟲', en: 'Voidgrubs' } },
-  { id: 'atakhan_ruinous', name: { zh: '毀滅亞塔坎', en: 'Ruinous Atakhan' } },
-  { id: 'atakhan_voracious', name: { zh: '貪食亞塔坎', en: 'Voracious Atakhan' } },
   { id: 'blue', name: { zh: '遠古魔像', en: 'Blue Sentinel' } },
   { id: 'red', name: { zh: '樹精長老', en: 'Red Brambleback' } },
   { id: 'gromp', name: { zh: '啾吉', en: 'Gromp' } },
