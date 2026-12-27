@@ -146,11 +146,16 @@ input[type='color'] {
 
 /* ---------- page ---------- */
 
+/* logo | title | language, tagline under the title (under everything on phones) */
 .top {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'logo title lang'
+    'logo tagline lang';
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  column-gap: 12px;
+  row-gap: 2px;
   padding: 18px 28px;
   border-bottom: 1px solid var(--line);
   background: rgba(10, 15, 22, 0.7);
@@ -160,29 +165,32 @@ input[type='color'] {
   z-index: 10;
 }
 
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
+.top .logo {
+  grid-area: logo;
+  width: 40px;
+  height: 40px;
+}
+
+.top h1 {
+  grid-area: title;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.top .tagline {
+  grid-area: tagline;
+  margin: 0;
+  font-size: 0.85rem;
 }
 
 .seg.lang {
+  grid-area: lang;
   flex-shrink: 0;
 }
 
 .seg button {
   white-space: nowrap;
-}
-
-.brand img {
-  width: 40px;
-  height: 40px;
-}
-
-.brand p {
-  margin: 2px 0 0;
-  font-size: 0.85rem;
 }
 
 .layout {
@@ -216,6 +224,25 @@ input[type='color'] {
   .layout {
     padding-left: 14px;
     padding-right: 14px;
+  }
+  .top {
+    grid-template-areas:
+      'logo title lang'
+      'tagline tagline tagline';
+    column-gap: 10px;
+    row-gap: 6px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  .top .logo {
+    width: 32px;
+    height: 32px;
+  }
+  .top h1 {
+    font-size: clamp(1rem, 4.8vw, 1.25rem);
+  }
+  .top .tagline {
+    font-size: 0.8rem;
   }
 }
 
@@ -836,6 +863,10 @@ button.icon.danger:hover:not(:disabled) {
   grid-template-columns: 40px 1fr;
   gap: 10px;
   align-items: center;
+}
+
+.help-row.no-icon {
+  grid-template-columns: 1fr;
 }
 
 .help-row > span:last-child {

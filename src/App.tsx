@@ -134,13 +134,9 @@ export default function App() {
   return (
     <LangContext.Provider value={{ lang, setLang }}>
       <header className="top">
-        <div className="brand">
-          <img src="/favicon.svg" alt="" />
-          <div>
-            <h1>{t('appTitle')}</h1>
-            <p className="muted">{t('tagline')}</p>
-          </div>
-        </div>
+        <img className="logo" src="/favicon.svg" alt="" />
+        <h1>{t('appTitle')}</h1>
+        <p className="tagline muted">{t('tagline')}</p>
         <div className="seg lang">
           <button className={lang === 'zh' ? 'on' : ''} onClick={() => setLang('zh')}>
             繁中

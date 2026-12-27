@@ -14,7 +14,7 @@ import {
 import type { ResolvedSound } from '../audio/sfx'
 import { ChampionButton, ChampionModal, PickerModal } from './ChampionPicker'
 import { DEFAULT_UNIT, MINIONS, MONSTERS, unitImageKey, unitImageUrl } from '../units'
-import { KillIconHelp } from './KillIconHelp'
+import { KillIconHelp, SoundHelp } from './KillIconHelp'
 import { KillIconView } from './KillIconView'
 
 interface Props {
@@ -175,9 +175,12 @@ export function EntryEditor({
           ))}
         </div>
         {autoSound && (
-          <label className="sound-select">
-            <span className="side-label">{t('rowSound')}</span>
-            <select value={entry.sound} onChange={(e) => onChange({ ...entry, sound: e.target.value as SoundChoice })}>
+          <div className="sound-select">
+            <span className="side-label meta-label">
+              {t('rowSound')}
+              <SoundHelp />
+            </span>
+            <select aria-label={t('rowSound')} value={entry.sound} onChange={(e) => onChange({ ...entry, sound: e.target.value as SoundChoice })}>
               {SOUND_CHOICES.map((s) => (
                 <option key={s} value={s}>
                   {s === 'auto'
@@ -188,7 +191,7 @@ export function EntryEditor({
                 </option>
               ))}
             </select>
-          </label>
+          </div>
         )}
         <div className="entry-actions">
           <button className="icon" disabled={index === 0} onClick={() => onMove(-1)} title={t('moveUp')}>
