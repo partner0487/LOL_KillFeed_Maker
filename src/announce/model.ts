@@ -50,6 +50,8 @@ export interface AnnounceState {
   voiceLine: number
   /** 'objective' only: the map side the voice names (the game says blue / red side, not your team). */
   voiceSide: Team
+  /** 0..1; the recordings peak at full scale, so the default is lower. */
+  voiceVolume: number
 }
 
 export const defaultAnnounce: AnnounceState = {
@@ -63,6 +65,7 @@ export const defaultAnnounce: AnnounceState = {
   voice: false,
   voiceLine: 1,
   voiceSide: 'blue',
+  voiceVolume: 0.6,
 }
 
 type Names = Record<Lang, string>
@@ -146,5 +149,6 @@ export function migrateAnnounce(saved: Partial<AnnounceState> | undefined): Anno
   a.voice = a.voice === true
   a.voiceLine = Number.isInteger(a.voiceLine) && a.voiceLine >= 1 ? a.voiceLine : 1
   if (a.voiceSide !== 'blue' && a.voiceSide !== 'red') a.voiceSide = 'blue'
+  if (typeof a.voiceVolume !== 'number' || !(a.voiceVolume >= 0 && a.voiceVolume <= 1)) a.voiceVolume = defaultAnnounce.voiceVolume
   return a
 }

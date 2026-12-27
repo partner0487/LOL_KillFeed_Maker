@@ -118,6 +118,20 @@ export function AnnounceEditor({ value: a, champions, onChange }: Props) {
               </div>
             )
           ))}
+        {a.voice && voiceCount(a) > 0 && (
+          <div className="field">
+            <span className="field-label">{t('volume')}</span>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={a.voiceVolume}
+              onChange={(e) => onChange({ ...a, voiceVolume: Number(e.target.value) })}
+            />
+            <span className="value">{Math.round(a.voiceVolume * 100)}%</span>
+          </div>
+        )}
         {a.voice && voiceCount(a) > 0 && <span className="muted small">{t('annVoiceHint')}</span>}
         {a.voice && isObjective && voiceCount(a) > 0 && (
           <>

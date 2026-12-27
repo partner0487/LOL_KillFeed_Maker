@@ -79,9 +79,12 @@ export function AnnouncePanel({ params, onStyle }: Props) {
     let audio: AudioContext | null = null
     if (voice && voiceBuf) {
       audio = new AudioContext()
+      const gain = audio.createGain()
+      gain.gain.value = paramsRef.current.announce.voiceVolume
+      gain.connect(audio.destination)
       const src = audio.createBufferSource()
       src.buffer = voiceBuf
-      src.connect(audio.destination)
+      src.connect(gain)
       src.start(audio.currentTime + VOICE_AT / 1000)
     }
     const start = performance.now()
@@ -133,7 +136,7 @@ export function AnnouncePanel({ params, onStyle }: Props) {
           canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob failed'))), 'image/png'),
         )
       } else if (format === 'webm' || format === 'mp4') {
-        if (buf) scene.audio = await voiceTrack(buf, total, VOICE_AT)
+        if (buf) scene.audio = await voiceTrack(buf, total, VOICE_AT, params.announce.voiceVolume)
         blob = await ex.encodeVideo(scene, format, setProgress)
       } else if (format === 'gif') {
         blob = await ex.encodeGif(scene, setProgress)
@@ -143,7 +146,7 @@ export function AnnouncePanel({ params, onStyle }: Props) {
       } else {
         if (!buf) throw new Error('no voice')
         const { encodeWav } = await import('../audio/sfx')
-        blob = encodeWav(await voiceTrack(buf, total, VOICE_AT))
+        blob = encodeWav(await voiceTrack(buf, total, VOICE_AT, params.announce.voiceVolume))
       }
       ex.download(blob, `announcement-${ex.stamp()}.${ext}`)
       setMessage({ ok: true, key: 'exportDone', extra: `(${(blob.size / 1024).toFixed(0)} KB)` })
