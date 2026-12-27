@@ -119,6 +119,7 @@ export function AnnounceEditor({ value: a, champions, onChange }: Props) {
             )
           ))}
         {a.voice && voiceCount(a) > 0 && <span className="muted small">{t('annVoiceHint')}</span>}
+        {a.voice && isObjective && voiceCount(a) > 0 && <span className="muted small">{t('annVoiceObjective')}</span>}
       </div>
 
       <div className="field stacked">

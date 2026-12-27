@@ -21,6 +21,11 @@ const VARIANTS: Record<string, number> = {
   penta_enemy: 2,
   shutdown: 2,
   ace: 2,
+  // The game only has blue-side / red-side lines for these (no "your team").
+  dragon_blue: 1,
+  dragon_red: 1,
+  baron_blue: 1,
+  baron_red: 1,
 }
 
 /** Which recording plays for this announcement, or null when there is none. */
@@ -41,6 +46,10 @@ function voiceKey(a: AnnounceState): string | null {
       return 'shutdown'
     case 'ace':
       return 'ace'
+    case 'objective':
+      if (a.objective === 'baron') return `baron_${a.team}`
+      if (a.objective.startsWith('dragon')) return `dragon_${a.team}`
+      return null
     default:
       return null
   }
