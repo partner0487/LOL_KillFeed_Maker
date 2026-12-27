@@ -119,7 +119,21 @@ export function AnnounceEditor({ value: a, champions, onChange }: Props) {
             )
           ))}
         {a.voice && voiceCount(a) > 0 && <span className="muted small">{t('annVoiceHint')}</span>}
-        {a.voice && isObjective && voiceCount(a) > 0 && <span className="muted small">{t('annVoiceObjective')}</span>}
+        {a.voice && isObjective && voiceCount(a) > 0 && (
+          <>
+            <div className="field compact">
+              <span className="field-label">{t('annVoiceSide')}</span>
+              <div className="seg">
+                {(['blue', 'red'] as const).map((side) => (
+                  <button key={side} className={a.voiceSide === side ? 'on' : ''} onClick={() => onChange({ ...a, voiceSide: side })}>
+                    {t(side === 'blue' ? 'sideBlue' : 'sideRed')}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <span className="muted small">{t('annVoiceObjective')}</span>
+          </>
+        )}
       </div>
 
       <div className="field stacked">

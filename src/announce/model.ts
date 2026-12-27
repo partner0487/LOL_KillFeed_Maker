@@ -48,6 +48,8 @@ export interface AnnounceState {
   voice: boolean
   /** Which of the game's alternative lines, from 1. */
   voiceLine: number
+  /** 'objective' only: the map side the voice names (the game says blue / red side, not your team). */
+  voiceSide: Team
 }
 
 export const defaultAnnounce: AnnounceState = {
@@ -60,6 +62,7 @@ export const defaultAnnounce: AnnounceState = {
   customText: '',
   voice: false,
   voiceLine: 1,
+  voiceSide: 'blue',
 }
 
 type Names = Record<Lang, string>
@@ -142,5 +145,6 @@ export function migrateAnnounce(saved: Partial<AnnounceState> | undefined): Anno
   if (!OBJECTIVES.some((o) => o.id === a.objective)) a.objective = defaultAnnounce.objective
   a.voice = a.voice === true
   a.voiceLine = Number.isInteger(a.voiceLine) && a.voiceLine >= 1 ? a.voiceLine : 1
+  if (a.voiceSide !== 'blue' && a.voiceSide !== 'red') a.voiceSide = 'blue'
   return a
 }

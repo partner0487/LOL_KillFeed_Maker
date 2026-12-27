@@ -47,8 +47,8 @@ function voiceKey(a: AnnounceState): string | null {
     case 'ace':
       return 'ace'
     case 'objective':
-      if (a.objective === 'baron') return `baron_${a.team}`
-      if (a.objective.startsWith('dragon')) return `dragon_${a.team}`
+      if (a.objective === 'baron') return `baron_${a.voiceSide}`
+      if (a.objective.startsWith('dragon')) return `dragon_${a.voiceSide}`
       return null
     default:
       return null
