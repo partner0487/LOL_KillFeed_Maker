@@ -146,7 +146,19 @@ export async function renderMix(
   const ctx = new OfflineAudioContext(2, length, SAMPLE_RATE)
   const master = ctx.createGain()
   master.gain.value = volume
-  master.connect(ctx.destination)
+  // Kill foley + melody + point stacked can peak ~+4.5 dB: limit instead of clipping.
+  const limiter = ctx.createDynamicsCompressor()
+  limiter.threshold.value = -3
+  limiter.knee.value = 0
+  limiter.ratio.value = 20
+  limiter.attack.value = 0.002
+  limiter.release.value = 0.15
+  // The limiter lets the first milliseconds of a transient through: keep headroom after it.
+  const headroom = ctx.createGain()
+  headroom.gain.value = 0.85
+  master.connect(limiter)
+  limiter.connect(headroom)
+  headroom.connect(ctx.destination)
 
   const events = soundEvents(entries, anim)
   const play = (name: SfxName, at: number, out: AudioNode) => {
