@@ -50,6 +50,9 @@ export function AnnouncePanel({ params, onStyle }: Props) {
     }
   }, [voice])
 
+  // editing the announcement stops the playback (animation and voice)
+  useEffect(() => setPlaying(false), [params.announce])
+
   // still picture when not playing
   useEffect(() => {
     if (playing) return
