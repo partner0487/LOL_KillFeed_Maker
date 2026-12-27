@@ -124,6 +124,48 @@ export function ensureFont(text: string, type: AnnounceType): Promise<unknown> {
   return document.fonts.load(announceFont(text, fontSizeOf(type)), text).catch(() => undefined)
 }
 
+// ---------- animation (first version, timing guessed: no in-game recording yet) ----------
+
+/** Pop-in, hold and fade-out, in ms. */
+export const ANN_IN = 350
+export const ANN_HOLD = 2800
+export const ANN_OUT = 450
+/** The voice starts a moment after the banner. */
+export const VOICE_AT = 100
+
+/** Animation length: the usual hold, longer when the voice line needs it. */
+export function announceDuration(voiceSeconds = 0): number {
+  return Math.max(ANN_IN + ANN_HOLD + ANN_OUT, Math.ceil(VOICE_AT + voiceSeconds * 1000 + 150))
+}
+
+interface Frame {
+  alpha: number
+  /** Whole banner, around the text centre. */
+  scale: number
+  /** Underline / decoration revealed from the middle outwards, 0..1. */
+  line: number
+  text: number
+  portrait: number
+  /** White flash over the text. */
+  flash: number
+}
+
+const STATIC: Frame = { alpha: 1, scale: 1, line: 1, text: 1, portrait: 1, flash: 0 }
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
+const easeOut = (v: number) => 1 - (1 - clamp01(v)) ** 3
+
+function announceFrame(t: number, total: number): Frame {
+  const out = clamp01((t - (total - ANN_OUT)) / ANN_OUT)
+  return {
+    alpha: easeOut(t / 180) * (1 - out),
+    scale: 0.9 + 0.1 * easeOut(t / ANN_IN),
+    line: easeOut((t - 40) / 320),
+    text: easeOut((t - 80) / 260),
+    portrait: easeOut((t - 120) / 300),
+    flash: Math.max(0, 1 - Math.abs(t - 260) / 320) * 0.55,
+  }
+}
+
 export interface AnnounceParams {
   announce: AnnounceState
   text: string
@@ -214,6 +256,32 @@ function drawRoundImage(ctx: CanvasRenderingContext2D, img: HTMLImageElement | u
   ctx.restore()
 }
 
+/** Reveals what fn draws inside rect from its middle outwards (k = 0..1). */
+function reveal(ctx: CanvasRenderingContext2D, rect: Rect, k: number, fn: () => void) {
+  if (k <= 0) return
+  const [x, y, w, h] = rect
+  ctx.save()
+  ctx.globalAlpha *= k
+  ctx.beginPath()
+  ctx.rect(x + (w * (1 - k)) / 2, y - 20, w * k, h + 40)
+  ctx.clip()
+  fn()
+  ctx.restore()
+}
+
+/** Scales what fn draws around (cx, cy) and fades it with k. */
+function popIn(ctx: CanvasRenderingContext2D, cx: number, cy: number, k: number, from: number, fn: () => void) {
+  if (k <= 0) return
+  const s = from + (1 - from) * k
+  ctx.save()
+  ctx.globalAlpha *= k
+  ctx.translate(cx, cy)
+  ctx.scale(s, s)
+  ctx.translate(-cx, -cy)
+  fn()
+  ctx.restore()
+}
+
 function drawPortrait(ctx: CanvasRenderingContext2D, p: AnnounceParams, id: string, ringX: number, side: 'left' | 'right', team: Team) {
   drawRoundImage(ctx, p.images.get(id), ringX + RING / 2, RING_Y + RING / 2, CONTENT_R, 0.08)
   if (!p.atlas) return
@@ -230,9 +298,11 @@ function drawTopPortrait(ctx: CanvasRenderingContext2D, p: AnnounceParams, id: s
   drawAtlas(ctx, p.atlas, RING_UV, TOP_RING)
 }
 
-function drawText(ctx: CanvasRenderingContext2D, text: string, type: AnnounceType, size: number, dy = 0) {
+function drawText(ctx: CanvasRenderingContext2D, text: string, type: AnnounceType, size: number, dy = 0, f: Frame = STATIC) {
+  if (f.text <= 0) return
   const cy = CY + dy
   ctx.save()
+  ctx.globalAlpha *= f.text
   ctx.font = announceFont(text, size)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
@@ -251,6 +321,11 @@ function drawText(ctx: CanvasRenderingContext2D, text: string, type: AnnounceTyp
   TEXT_FILL.forEach((c, i) => g.addColorStop(i / (TEXT_FILL.length - 1), c))
   ctx.fillStyle = g
   ctx.fillText(text, CX, cy)
+  if (f.flash > 0) {
+    ctx.globalAlpha *= f.flash
+    ctx.fillStyle = '#ffffff'
+    ctx.fillText(text, CX, cy)
+  }
   ctx.restore()
 }
 
@@ -260,14 +335,21 @@ export function announceSize(p: AnnounceParams, scale: number) {
   return { width: Math.ceil(l.width * scale), height: Math.ceil(l.height * scale) }
 }
 
+/**
+ * Draws the announcement. Without t it is the still picture; with t (ms) it is
+ * that moment of the animation, total long (announceDuration).
+ */
 export function drawAnnounce(
   ctx: CanvasRenderingContext2D,
   p: AnnounceParams,
   scale: number,
   bg: string | null = backgroundColor(p.style),
+  t?: number,
+  total = announceDuration(),
 ) {
   const { announce: a, atlas, text } = p
   const l = announceLayout(p)
+  const f = t === undefined ? STATIC : announceFrame(t, total)
   ctx.save()
   ctx.setTransform(1, 0, 0, 1, 0, 0)
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
@@ -277,34 +359,58 @@ export function drawAnnounce(
   }
   ctx.setTransform(scale, 0, 0, scale, -l.x * scale, -l.y * scale)
   ctx.imageSmoothingQuality = 'high'
+  if (f.alpha <= 0) {
+    ctx.restore()
+    return
+  }
+  ctx.globalAlpha = f.alpha
+  const pivotY = CY + l.dy
+  ctx.translate(CX, pivotY)
+  ctx.scale(f.scale, f.scale)
+  ctx.translate(-CX, -pivotY)
 
   if (a.type === 'objective') {
     const o = findObjective(a.objective)
-    if (atlas) drawAtlas(ctx, atlas, [684, UNDERLINE_V[o.underline], 1024, UNDERLINE_V[o.underline] + 57], UNDERLINE_RECT)
-    drawText(ctx, text, a.type, l.size)
+    if (atlas) {
+      reveal(ctx, UNDERLINE_RECT, f.line, () =>
+        drawAtlas(ctx, atlas, [684, UNDERLINE_V[o.underline], 1024, UNDERLINE_V[o.underline] + 57], UNDERLINE_RECT),
+      )
+    }
+    drawText(ctx, text, a.type, l.size, 0, f)
     const img = p.images.get(objectiveMapKey(o.id))
     const [x, y, w] = OBJECTIVE_RECT
-    if (o.id === 'dragon_elder') {
-      drawRoundImage(ctx, img, x + w / 2, y + w / 2, w / 2 - 6, 0.04)
-      if (atlas) drawAtlas(ctx, atlas, RING_UV, OBJECTIVE_RECT)
-    } else if (img) {
-      ctx.drawImage(img, x, y, w, w)
-    } else {
-      drawRoundImage(ctx, undefined, x + w / 2, y + w / 2, w / 2, 0)
-    }
+    popIn(ctx, x + w / 2, y + w / 2, f.portrait, 1.25, () => {
+      if (o.id === 'dragon_elder') {
+        drawRoundImage(ctx, img, x + w / 2, y + w / 2, w / 2 - 6, 0.04)
+        if (atlas) drawAtlas(ctx, atlas, RING_UV, OBJECTIVE_RECT)
+      } else if (img) {
+        ctx.drawImage(img, x, y, w, w)
+      } else {
+        drawRoundImage(ctx, undefined, x + w / 2, y + w / 2, w / 2, 0)
+      }
+    })
   } else {
     const decor = DECOR[a.type]?.[a.team]
     if (atlas) {
-      if (decor) drawAtlas(ctx, atlas, decor.uv, decor.rect)
-      else drawAtlas(ctx, atlas, [684, UNDERLINE_V[a.team], 1024, UNDERLINE_V[a.team] + 57], shifted(UNDERLINE_RECT, l.dy))
+      const rect = decor ? decor.rect : shifted(UNDERLINE_RECT, l.dy)
+      reveal(ctx, rect, f.line, () => {
+        if (decor) drawAtlas(ctx, atlas, decor.uv, decor.rect)
+        else drawAtlas(ctx, atlas, [684, UNDERLINE_V[a.team], 1024, UNDERLINE_V[a.team] + 57], rect)
+      })
     }
-    drawText(ctx, text, a.type, l.size, l.dy)
+    drawText(ctx, text, a.type, l.size, l.dy, f)
     if (isSolo(a.type)) {
-      drawTopPortrait(ctx, p, a.killer, a.team)
-    } else {
+      const [x, y, w] = TOP_RING
+      popIn(ctx, x + w / 2, y + w / 2, f.portrait, 1.25, () => drawTopPortrait(ctx, p, a.killer, a.team))
+    } else if (f.portrait > 0) {
+      // the portraits slide out from the text to their places
       const victimTeam: Team = a.team === 'blue' ? 'red' : 'blue'
-      drawPortrait(ctx, p, a.killer, l.leftRing, 'left', a.team)
-      drawPortrait(ctx, p, a.victim, l.rightRing, 'right', victimTeam)
+      const off = (1 - f.portrait) * 28
+      ctx.save()
+      ctx.globalAlpha *= f.portrait
+      drawPortrait(ctx, p, a.killer, l.leftRing + off, 'left', a.team)
+      drawPortrait(ctx, p, a.victim, l.rightRing - off, 'right', victimTeam)
+      ctx.restore()
     }
   }
   ctx.restore()

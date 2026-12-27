@@ -84,3 +84,14 @@ export function loadVoice(url: string): Promise<AudioBuffer> {
   }
   return p
 }
+
+/** The voice line placed at `at` ms in a track totalMs long (for the videos). */
+export async function voiceTrack(buffer: AudioBuffer, totalMs: number, at: number): Promise<AudioBuffer> {
+  const rate = 48000
+  const ctx = new OfflineAudioContext(2, Math.max(1, Math.ceil((totalMs / 1000) * rate)), rate)
+  const src = ctx.createBufferSource()
+  src.buffer = buffer
+  src.connect(ctx.destination)
+  src.start(at / 1000)
+  return ctx.startRendering()
+}
