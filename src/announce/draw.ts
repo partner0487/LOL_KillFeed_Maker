@@ -127,7 +127,7 @@ export function ensureFont(text: string, type: AnnounceType): Promise<unknown> {
 // ---------- animation (first version, timing guessed: no in-game recording yet) ----------
 
 /** Pop-in, hold and fade-out, in ms. */
-export const ANN_IN = 350
+export const ANN_IN = 800
 export const ANN_HOLD = 2800
 export const ANN_OUT = 450
 /** The voice starts a moment after the banner. */
@@ -157,12 +157,12 @@ const easeOut = (v: number) => 1 - (1 - clamp01(v)) ** 3
 function announceFrame(t: number, total: number): Frame {
   const out = clamp01((t - (total - ANN_OUT)) / ANN_OUT)
   return {
-    alpha: easeOut(t / 180) * (1 - out),
+    alpha: easeOut(t / 400) * (1 - out),
     scale: 0.9 + 0.1 * easeOut(t / ANN_IN),
-    line: easeOut((t - 40) / 320),
-    text: easeOut((t - 80) / 260),
-    portrait: easeOut((t - 120) / 300),
-    flash: Math.max(0, 1 - Math.abs(t - 260) / 320) * 0.55,
+    line: easeOut((t - 80) / 700),
+    text: easeOut((t - 200) / 550),
+    portrait: easeOut((t - 280) / 600),
+    flash: Math.max(0, 1 - Math.abs(t - 650) / 450) * 0.55,
   }
 }
 
