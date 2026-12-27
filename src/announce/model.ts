@@ -62,10 +62,10 @@ export const defaultAnnounce: AnnounceState = {
   you: false,
   objective: 'baron',
   customText: '',
-  voice: false,
+  voice: true,
   voiceLine: 1,
   voiceSide: 'blue',
-  voiceVolume: 0.6,
+  voiceVolume: 0.35,
 }
 
 type Names = Record<Lang, string>
@@ -146,7 +146,7 @@ export function migrateAnnounce(saved: Partial<AnnounceState> | undefined): Anno
   if (!ANNOUNCE_TYPES.includes(a.type)) a.type = defaultAnnounce.type
   if (a.team !== 'blue' && a.team !== 'red') a.team = 'blue'
   if (!OBJECTIVES.some((o) => o.id === a.objective)) a.objective = defaultAnnounce.objective
-  a.voice = a.voice === true
+  a.voice = typeof a.voice === 'boolean' ? a.voice : defaultAnnounce.voice
   a.voiceLine = Number.isInteger(a.voiceLine) && a.voiceLine >= 1 ? a.voiceLine : 1
   if (a.voiceSide !== 'blue' && a.voiceSide !== 'red') a.voiceSide = 'blue'
   if (typeof a.voiceVolume !== 'number' || !(a.voiceVolume >= 0 && a.voiceVolume <= 1)) a.voiceVolume = defaultAnnounce.voiceVolume

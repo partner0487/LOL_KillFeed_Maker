@@ -32,13 +32,13 @@ export const defaultAnim: AnimSettings = {
 }
 
 export const defaultSound: SoundSettings = {
-  enabled: false,
-  volume: 0.8,
+  enabled: true,
+  volume: 0.35,
 }
 
 function migrateSound(s: Partial<SoundSettings> = {}): SoundSettings {
   const volume = typeof s.volume === 'number' ? Math.min(1, Math.max(0, s.volume)) : defaultSound.volume
-  return { enabled: s.enabled === true, volume }
+  return { enabled: typeof s.enabled === 'boolean' ? s.enabled : defaultSound.enabled, volume }
 }
 
 export function newEntry(partial: Partial<FeedEntry> = {}): FeedEntry {
