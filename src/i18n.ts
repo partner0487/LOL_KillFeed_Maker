@@ -134,6 +134,13 @@ const zh = {
   annTextHint: '留空就用遊戲原文，也可以自己改',
   annScaleHint: '和遊戲在這個解析度下的公告一樣大',
   note_annPng: '透明背景，可以直接疊到影片上',
+  annVoice: '加入語音（遊戲的播報員）',
+  annVoiceLine: '台詞',
+  annVoicePlay: '播放語音',
+  annVoiceNone: '這種公告還沒有語音',
+  annVoiceHint: '遊戲台服的女聲播報員，同一種公告有好幾句時可以選。語音可以另外匯出成 WAV，跟 PNG 一起放進剪輯軟體。',
+  exportVoice: '語音 WAV',
+  note_voice: '只有播報員的聲音，從 0 秒開始',
   annFontNote: '遊戲的字型是 Riot 自己的，這裡用相近的免費字型代替，字形會跟遊戲有些差異',
 } as const
 
@@ -271,6 +278,13 @@ const en: Record<Key, string> = {
   annTextHint: "Leave empty for the game's own text, or write your own",
   annScaleHint: 'Same size as the in-game announcement at this resolution',
   note_annPng: 'Transparent background, ready to lay over a video',
+  annVoice: 'Add the announcer voice',
+  annVoiceLine: 'Line',
+  annVoicePlay: 'Play voice',
+  annVoiceNone: 'No voice for this announcement yet',
+  annVoiceHint: "The game's female announcer, Traditional Chinese (Taiwan server) only. Some announcements have several lines to pick from. Export the voice as WAV to use with the PNG in your video editor.",
+  exportVoice: 'Voice WAV',
+  note_voice: 'Announcer voice only, starts at 0 s',
   annFontNote: "The game's fonts are Riot's own: similar free fonts stand in, so the lettering differs a little",
 }
 

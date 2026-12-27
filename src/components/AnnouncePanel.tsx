@@ -3,6 +3,7 @@ import { announceLayout, announceSize, drawAnnounce, ensureFont, type AnnouncePa
 import { useI18n, type Key } from '../i18n'
 import { backgroundColor } from '../render/draw'
 import { RESOLUTIONS, type StyleSettings } from '../types'
+import { loadVoice, voiceUrl } from '../announce/voice'
 import { BackgroundPicker } from './BackgroundPicker'
 
 const ZOOM = 1.2
@@ -57,6 +58,61 @@ export function AnnouncePanel({ params, onStyle }: Props) {
     }
   }
 
+  const voice = voiceUrl(params.announce)
+  const playerRef = useRef<{ ctx: AudioContext; src: AudioBufferSourceNode } | null>(null)
+  const [playing, setPlaying] = useState(false)
+  const stopVoice = () => {
+    const p = playerRef.current
+    playerRef.current = null
+    if (p) {
+      p.src.onended = null
+      try {
+        p.src.stop()
+      } catch {
+        /* already stopped */
+      }
+      void p.ctx.close()
+    }
+    setPlaying(false)
+  }
+  useEffect(() => stopVoice, [voice])
+
+  const playVoice = async () => {
+    if (!voice) return
+    stopVoice()
+    try {
+      const buffer = await loadVoice(voice)
+      const ctx = new AudioContext()
+      const src = ctx.createBufferSource()
+      src.buffer = buffer
+      src.connect(ctx.destination)
+      src.onended = stopVoice
+      src.start()
+      playerRef.current = { ctx, src }
+      setPlaying(true)
+    } catch (err) {
+      console.error(err)
+      setMessage({ ok: false, key: 'exportFailed', extra: `: ${(err as Error).message}` })
+    }
+  }
+
+  const exportVoice = async () => {
+    if (!voice) return
+    setBusy(true)
+    setMessage(null)
+    try {
+      const [{ encodeWav }, ex, buffer] = await Promise.all([import('../audio/sfx'), import('../export/exporters'), loadVoice(voice)])
+      const blob = encodeWav(buffer)
+      ex.download(blob, `announcement-voice-${ex.stamp()}.wav`)
+      setMessage({ ok: true, key: 'exportDone', extra: `(${(blob.size / 1024).toFixed(0)} KB)` })
+    } catch (err) {
+      console.error(err)
+      setMessage({ ok: false, key: 'exportFailed', extra: `: ${(err as Error).message}` })
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const transparent = backgroundColor(style) === null
 
   return (
@@ -64,6 +120,11 @@ export function AnnouncePanel({ params, onStyle }: Props) {
       <section className="panel preview-panel">
         <div className="panel-head">
           <h2>{t('preview')}</h2>
+          {voice && (
+            <button className="primary" onClick={playing ? stopVoice : playVoice}>
+              {playing ? `■ ${t('stop')}` : `▶ ${t('annVoicePlay')}`}
+            </button>
+          )}
         </div>
         <div className={`stage ${transparent ? 'checker' : ''}`}>
           <canvas ref={canvasRef} style={{ width: layout.width * ZOOM, maxWidth: '100%' }} />
@@ -98,6 +159,12 @@ export function AnnouncePanel({ params, onStyle }: Props) {
             <strong>{busy ? t('exporting') : t('exportPng')}</strong>
             <span>{t('note_annPng')}</span>
           </button>
+          {voice && (
+            <button className="export-btn" disabled={busy} onClick={exportVoice}>
+              <strong>{busy ? t('exporting') : t('exportVoice')}</strong>
+              <span>{t('note_voice')}</span>
+            </button>
+          )}
         </div>
         {message && (
           <p className={message.ok ? 'ok small' : 'err small'}>

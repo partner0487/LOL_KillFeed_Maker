@@ -3,6 +3,7 @@ import { ANNOUNCE_TYPES, findObjective, gameText, isSolo, OBJECTIVES, objectiveI
 import type { ChampionData } from '../ddragon'
 import { useI18n, type Key } from '../i18n'
 import { otherTeam } from '../types'
+import { voiceCount } from '../announce/voice'
 import { ChampionButton, ChampionModal, PickerModal } from './ChampionPicker'
 
 interface Props {
@@ -90,6 +91,35 @@ export function AnnounceEditor({ value: a, champions, onChange }: Props) {
           {t(a.team === 'blue' ? 'annYouKiller' : 'annYouVictim')}
         </label>
       )}
+
+      <div className="field stacked">
+        <label className="check">
+          <input type="checkbox" checked={a.voice} onChange={(e) => onChange({ ...a, voice: e.target.checked })} />
+          {t('annVoice')}
+        </label>
+        {a.voice &&
+          (voiceCount(a) === 0 ? (
+            <span className="muted small">{t('annVoiceNone')}</span>
+          ) : (
+            voiceCount(a) > 1 && (
+              <div className="field compact">
+                <span className="field-label">{t('annVoiceLine')}</span>
+                <div className="seg">
+                  {Array.from({ length: voiceCount(a) }, (_, i) => i + 1).map((n) => (
+                    <button
+                      key={n}
+                      className={Math.min(a.voiceLine, voiceCount(a)) === n ? 'on' : ''}
+                      onClick={() => onChange({ ...a, voiceLine: n })}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )
+          ))}
+        {a.voice && voiceCount(a) > 0 && <span className="muted small">{t('annVoiceHint')}</span>}
+      </div>
 
       <div className="field stacked">
         <span className="field-label">{t('annText')}</span>

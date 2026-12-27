@@ -44,6 +44,10 @@ export interface AnnounceState {
   objective: string
   /** Replaces the game's text when not empty. */
   customText: string
+  /** Play / export the announcer's voice line. */
+  voice: boolean
+  /** Which of the game's alternative lines, from 1. */
+  voiceLine: number
 }
 
 export const defaultAnnounce: AnnounceState = {
@@ -54,6 +58,8 @@ export const defaultAnnounce: AnnounceState = {
   you: false,
   objective: 'baron',
   customText: '',
+  voice: false,
+  voiceLine: 1,
 }
 
 type Names = Record<Lang, string>
@@ -134,5 +140,7 @@ export function migrateAnnounce(saved: Partial<AnnounceState> | undefined): Anno
   if (!ANNOUNCE_TYPES.includes(a.type)) a.type = defaultAnnounce.type
   if (a.team !== 'blue' && a.team !== 'red') a.team = 'blue'
   if (!OBJECTIVES.some((o) => o.id === a.objective)) a.objective = defaultAnnounce.objective
+  a.voice = a.voice === true
+  a.voiceLine = Number.isInteger(a.voiceLine) && a.voiceLine >= 1 ? a.voiceLine : 1
   return a
 }
